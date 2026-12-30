@@ -45,8 +45,8 @@ HEAD_HTML = r"""<!DOCTYPE html>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
-  <!-- Optional local gitignored config.js (loaded synchronously when present; never committed) -->
-  <script src="config.js" onerror="/* optional local config absent */"></script>
+  <!-- External Firebase Web Config (HTTP-referrer-restricted; see firebase-config.example.js) -->
+  <script src="firebase-config.js" onerror="/* external firebase-config.js not present */"></script>
 
   <!-- QR Code Generator CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>

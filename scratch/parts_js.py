@@ -96,18 +96,17 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
     }
 
     function getCurrentFirebaseConfig() {
-      // 1. Optional local gitignored config.js (window.FAIRSHARE_FIREBASE_CONFIG)
-      if (window.FAIRSHARE_FIREBASE_CONFIG && typeof window.FAIRSHARE_FIREBASE_CONFIG === 'object') {
-        const localCfg = window.FAIRSHARE_FIREBASE_CONFIG;
-        if (localCfg.apiKey && localCfg.projectId && !String(localCfg.apiKey).startsWith('YOUR_')) {
-          return localCfg;
+      // 1. External firebase-config.js (HTTP-referrer-restricted web config)
+      for (const candidate of [window.FIREBASE_CONFIG, window.FAIRSHARE_FIREBASE_CONFIG]) {
+        if (candidate && typeof candidate === 'object' && candidate.apiKey && candidate.projectId && !String(candidate.apiKey).startsWith('YOUR_')) {
+          return candidate;
         }
       }
       // 2. Server-provided runtime config from environment variables (GET /api/config)
       if (serverConfig.firebaseEnabled && serverConfig.firebase && serverConfig.firebase.apiKey && serverConfig.firebase.projectId) {
         return serverConfig.firebase;
       }
-      // 3. User-provided runtime config stored in this browser (sessionStorage or localStorage)
+      // 3. Optional runtime config saved in browser storage
       for (const store of [sessionStorage, localStorage]) {
         try {
           const savedConfigStr = store.getItem(FB_CONFIG_KEY);
@@ -600,90 +599,6 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
     function hideAuthModalError() {
       const box = document.getElementById('authModalErrorBox');
       if (box) box.classList.add('hidden');
-      const promptBox = document.getElementById('authConfigPromptBox');
-      if (promptBox) promptBox.classList.add('hidden');
-    }
-
-    function showAuthConfigPrompt() {
-      const promptBox = document.getElementById('authConfigPromptBox');
-      if (promptBox) {
-        promptBox.classList.remove('hidden');
-        const pasteInput = document.getElementById('authConfigPasteInput');
-        if (pasteInput && !pasteInput.value) {
-          pasteInput.placeholder = JSON.stringify({
-            apiKey: 'YOUR_FIREBASE_WEB_API_KEY',
-            projectId: 'YOUR_PROJECT_ID',
-            authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
-            appId: 'YOUR_APP_ID'
-          }, null, 2);
-        }
-      }
-    }
-
-    async function pasteFirebaseConfigFromClipboard() {
-      try {
-        if (navigator.clipboard && navigator.clipboard.readText) {
-          const text = await navigator.clipboard.readText();
-          if (text) {
-            document.getElementById('authConfigPasteInput').value = text;
-            showToast('Pasted from clipboard', 'info');
-          }
-        } else {
-          showToast('Clipboard access not allowed. Please paste manually.', 'warning');
-        }
-      } catch (err) {
-        showToast('Please paste manually into the text box.', 'warning');
-      }
-    }
-
-    async function applyCustomFirebaseConfig() {
-      const input = (document.getElementById('authConfigPasteInput').value || '').trim();
-      if (!input) {
-        showToast('Please paste or enter your Firebase configuration', 'warning');
-        return;
-      }
-
-      let parsedConfig = null;
-      try {
-        parsedConfig = JSON.parse(input);
-      } catch (e) {
-        try {
-          const apiKeyMatch = input.match(/apiKey\s*:\s*["']([^"']+)["']/);
-          const projectIdMatch = input.match(/projectId\s*:\s*["']([^"']+)["']/);
-          const authDomainMatch = input.match(/authDomain\s*:\s*["']([^"']+)["']/);
-          const storageBucketMatch = input.match(/storageBucket\s*:\s*["']([^"']+)["']/);
-          const messagingSenderIdMatch = input.match(/messagingSenderId\s*:\s*["']([^"']+)["']/);
-          const appIdMatch = input.match(/appId\s*:\s*["']([^"']+)["']/);
-          if (apiKeyMatch && projectIdMatch) {
-            parsedConfig = {
-              apiKey: apiKeyMatch[1],
-              projectId: projectIdMatch[1],
-              authDomain: authDomainMatch ? authDomainMatch[1] : `${projectIdMatch[1]}.firebaseapp.com`,
-              ...(storageBucketMatch ? { storageBucket: storageBucketMatch[1] } : {}),
-              ...(messagingSenderIdMatch ? { messagingSenderId: messagingSenderIdMatch[1] } : {}),
-              appId: appIdMatch ? appIdMatch[1] : ''
-            };
-          }
-        } catch (e2) {}
-      }
-
-      if (!parsedConfig || !parsedConfig.apiKey || !parsedConfig.projectId) {
-        showToast('Invalid configuration! Must contain apiKey and projectId.', 'error');
-        return;
-      }
-
-      const fullConfig = {
-        ...parsedConfig,
-        authDomain: parsedConfig.authDomain || `${parsedConfig.projectId}.firebaseapp.com`,
-        disabled: false
-      };
-
-      // Save strictly on the user's device (localStorage) — never committed to GitHub
-      try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fullConfig)); } catch (e) {}
-      try { sessionStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fullConfig)); } catch (e) {}
-      showToast('Account service connected! You can sign in now.', 'success');
-      await reinitFirebaseWithConfig(fullConfig);
-      hideAuthModalError();
     }
 
     async function reinitFirebaseWithConfig(config) {
@@ -775,13 +690,20 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
       return firebaseAuth;
     }
 
-    // Persistent Auth State Observer
+    // Persistent Auth State Observer & Redirect Result Handler
     function setupAuthStateObserver() {
       if (authObserverAttached || !firebaseAuth) return;
       authObserverAttached = true;
 
+      // Handle returning from signInWithRedirect fallback cleanly
+      firebaseAuth.getRedirectResult().catch((err) => {
+        if (err && err.code) {
+          console.error(err.code, err.message);
+          showAuthModalError('Sign-In Unavailable', 'Unable to sign in right now. Please try again.');
+        }
+      });
+
       firebaseAuth.onAuthStateChanged((user) => {
-        console.log('[Firebase Auth Observer] User state changed:', user ? `${user.email} (${user.uid})` : 'null (logged out)');
         if (user) {
           appState.authUser = {
             displayName: user.displayName || user.email.split('@')[0],
@@ -824,7 +746,7 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
       });
     }
 
-    // Google Sign-In with accurate SDK/offline vs missing-config detection
+    // Google Sign-In — preserves synchronous user gesture for signInWithPopup, falls back to signInWithRedirect if blocked
     async function handleGoogleSignIn() {
       hideAuthModalError();
       const btn = document.getElementById('googleSignInBtn');
@@ -832,99 +754,77 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
       const originalText = btnText ? btnText.textContent : 'Continue with Google';
 
       try {
-        if (btnText) btnText.textContent = 'Preparing Google Sign-In...';
-        if (btn) btn.disabled = true;
+        // Fast path: keep popup strictly inside the click user-gesture whenever SDK + config are already loaded
+        let auth = (typeof firebase !== 'undefined' && typeof firebase.auth === 'function')
+          ? getFirebaseAuth()
+          : null;
 
-        // 1. Ensure runtime config check completed (in case user clicked before DOMContentLoaded finished)
-        if (!serverConfig.loaded) {
-          await loadServerRuntimeConfig();
-        }
-
-        // 2. Ensure Firebase SDK scripts are loaded (only report offline if genuinely offline or CDN failed)
-        const sdk = await ensureFirebaseSdkLoaded();
-        if (!sdk.ok) {
-          if (sdk.reason === 'offline') {
-            const msg = 'No internet connection detected. Please reconnect and try again.';
-            showToast(msg, 'error');
-            showAuthModalError('You Are Offline', msg);
-          } else {
-            const msg = 'Google sign-in scripts could not be loaded. Check if a browser extension or firewall is blocking gstatic.com.';
-            showToast(msg, 'error');
-            showAuthModalError('Sign-In Scripts Unavailable', msg);
-          }
-          return;
-        }
-
-        // 3. Verify runtime Firebase config exists before calling firebase.auth()
-        const cfg = getCurrentFirebaseConfig();
-        if (!cfg && !(firebase.apps && firebase.apps.length)) {
-          const msg = 'Google sign-in needs your Firebase project config in this browser (saved locally, never uploaded to GitHub). Paste it below to connect.';
-          showToast('Connect your Firebase config below to sign in.', 'warning');
-          showAuthModalError('Account Service Not Connected', msg);
-          showAuthConfigPrompt();
-          return;
-        }
-
-        const auth = getFirebaseAuth();
         if (!auth) {
-          const msg = 'Unable to initialize Google sign-in with the current configuration. Please verify your config below.';
-          showToast(msg, 'error');
-          showAuthModalError('Initialization Failed', msg);
-          showAuthConfigPrompt();
-          return;
+          if (btnText) btnText.textContent = 'Preparing Google Sign-In...';
+          if (btn) btn.disabled = true;
+
+          if (!serverConfig.loaded && !getCurrentFirebaseConfig()) {
+            await loadServerRuntimeConfig();
+          }
+
+          const sdk = await ensureFirebaseSdkLoaded();
+          if (!sdk.ok) {
+            console.error('firebase/sdk-load-failed', sdk.reason);
+            const msg = sdk.reason === 'offline'
+              ? 'No internet connection detected. Please reconnect and try again.'
+              : 'Unable to sign in right now. Please try again.';
+            showToast(msg, 'error');
+            showAuthModalError(sdk.reason === 'offline' ? 'You Are Offline' : 'Sign-In Unavailable', msg);
+            return;
+          }
+
+          auth = getFirebaseAuth();
+          if (!auth) {
+            console.error('firebase/config-missing', 'window.FIREBASE_CONFIG is undefined or missing apiKey/projectId');
+            const msg = 'Unable to sign in right now. Please try again.';
+            showToast(msg, 'error');
+            showAuthModalError('Sign-In Unavailable', msg);
+            return;
+          }
         }
 
         if (btnText) btnText.textContent = 'Connecting to Google...';
+        if (btn) btn.disabled = true;
 
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
 
-        console.log('[Firebase Auth] Launching signInWithPopup for Google...');
-        const result = await auth.signInWithPopup(provider);
-
-        console.log('[Firebase Auth] Google sign-in successful for:', result.user.email);
-        showToast(`Welcome back, ${result.user.displayName || result.user.email}!`, 'success');
-        // onAuthStateChanged will handle unlockDashboard() & closeAuthModal()
+        try {
+          const result = await auth.signInWithPopup(provider);
+          showToast(`Welcome back, ${result.user.displayName || result.user.email}!`, 'success');
+          // onAuthStateChanged will handle unlockDashboard() & closeAuthModal()
+        } catch (popupErr) {
+          if (popupErr && popupErr.code === 'auth/popup-blocked') {
+            console.error(popupErr.code, popupErr.message);
+            showToast('Popup blocked — redirecting to Google Sign-In...', 'info');
+            await auth.signInWithRedirect(provider);
+            return;
+          }
+          throw popupErr;
+        }
       } catch (err) {
-        console.error('[Firebase Auth Error] Code:', err.code, 'Message:', err.message, err);
+        console.error(err && err.code ? err.code : 'auth/unknown', err && err.message ? err.message : err);
 
-        let friendlyTitle = 'Google Sign-in Failed';
-        let friendlyMsg = err.message || 'An error occurred during Google sign-in.';
+        let friendlyTitle = 'Sign-In Unavailable';
+        let friendlyMsg = 'Unable to sign in right now. Please try again.';
 
-        if (err.code === 'auth/popup-blocked') {
-          friendlyTitle = 'Popup Blocked by Browser';
-          friendlyMsg = 'Your browser blocked the Google authentication popup. Please click the popup/shield icon in your browser address bar to allow popups for this site, then try again.';
-          showToast('⚠️ Google popup was blocked! Please allow popups.', 'error');
-        } else if (err.code === 'auth/unauthorized-domain') {
-          const currentHost = window.location.hostname || 'current domain';
-          friendlyTitle = `Domain Not Authorized (${currentHost})`;
-          friendlyMsg = `Google sign-in is not yet authorized for "${currentHost}". Please contact the app administrator or try Email & Password sign-in.`;
-          showToast(`Google sign-in is not authorized for "${currentHost}".`, 'error');
-        } else if (err.code === 'auth/configuration-not-found' || (err.message && err.message.toLowerCase().includes('configuration-not-found'))) {
-          friendlyTitle = 'Google Sign-In Unavailable';
-          friendlyMsg = 'Google sign-in is not configured for this session. Please use Email & Password or connect your account service below.';
-          showToast('Google sign-in is not configured yet.', 'error');
-          showAuthConfigPrompt();
-        } else if (err.code === 'auth/operation-not-allowed') {
-          friendlyTitle = 'Google Sign-In Disabled';
-          friendlyMsg = 'Google sign-in is currently disabled. Please sign in with Email & Password instead.';
-          showToast('Google sign-in is currently disabled.', 'error');
-        } else if (err.code === 'auth/popup-closed-by-user') {
-          friendlyTitle = 'Sign-in Cancelled';
-          friendlyMsg = 'The Google sign-in popup was closed before completing.';
-          showToast('Google Sign-in popup was closed.', 'warning');
+        if (err.code === 'auth/popup-closed-by-user') {
+          friendlyTitle = 'Sign-In Cancelled';
+          friendlyMsg = 'The sign-in window was closed before completing.';
         } else if (err.code === 'auth/cancelled-popup-request') {
           friendlyTitle = 'Request Cancelled';
-          friendlyMsg = 'A newer sign-in request took precedence.';
-          showToast('Sign-in popup request was cancelled.', 'info');
+          friendlyMsg = 'A newer sign-in request was started.';
         } else if (err.code === 'auth/network-request-failed') {
           friendlyTitle = 'Network Error';
-          friendlyMsg = 'Unable to communicate with Google authentication servers. Please verify your internet connection.';
-          showToast('Network error connecting to Firebase.', 'error');
-        } else {
-          showToast(err.message || 'Google sign-in error', 'error');
+          friendlyMsg = 'Unable to reach the sign-in service. Check your connection and try again.';
         }
 
+        showToast(friendlyMsg, 'error');
         showAuthModalError(friendlyTitle, friendlyMsg);
       } finally {
         if (btnText) btnText.textContent = originalText;
@@ -1047,20 +947,18 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
         return;
       }
       if (!getCurrentFirebaseConfig() && !(firebase.apps && firebase.apps.length)) {
-        const msg = 'No auth server or Firebase project config found. Paste your config below (saved locally in this browser) or start the server backend.';
-        showToast('Connect your Firebase config below to sign in.', 'warning');
-        showAuthModalError('Account Service Not Connected', msg);
-        showAuthConfigPrompt();
+        const msg = 'Unable to sign in right now. Please try again later.';
+        showToast(msg, 'error');
+        showAuthModalError('Sign-In Unavailable', msg);
         return;
       }
 
       const auth = getFirebaseAuth();
       if (!auth) {
-        const msg = 'Unable to initialize sign-in with the current configuration. Please verify your config below.';
+        const msg = 'Unable to sign in right now. Please try again later.';
         console.error('[Auth Error]', msg);
         showToast(msg, 'error');
-        showAuthModalError('Initialization Failed', msg);
-        showAuthConfigPrompt();
+        showAuthModalError('Sign-In Unavailable', msg);
         return;
       }
 
@@ -1071,63 +969,45 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
         }
 
         if (isRegisterMode) {
-          console.log('[Firebase Auth] Creating user with email and password:', email);
           const userCred = await auth.createUserWithEmailAndPassword(email, password);
           if (userCred.user && displayName) {
             try {
               await userCred.user.updateProfile({ displayName: displayName });
-            } catch (pErr) {
-              console.warn('[Firebase Auth] Profile name update notice:', pErr);
-            }
+            } catch (_pErr) {}
           }
           showToast(`Account created! Welcome, ${displayName || email}!`, 'success');
-          // onAuthStateChanged will handle UI switch & close modal
+          // onAuthStateChanged will handle unlockDashboard() & closeAuthModal()
         } else {
-          console.log('[Firebase Auth] Signing in with email and password:', email);
           const userCred = await auth.signInWithEmailAndPassword(email, password);
           showToast(`Welcome back, ${userCred.user.displayName || userCred.user.email}!`, 'success');
-          // onAuthStateChanged will handle UI switch & close modal
+          // onAuthStateChanged will handle unlockDashboard() & closeAuthModal()
         }
       } catch (err) {
-        console.error('[Firebase Auth Error] Code:', err.code, 'Message:', err.message, err);
-
+        console.error(err && err.code ? err.code : 'auth/unknown', err && err.message ? err.message : err);
         let friendlyTitle = isRegisterMode ? 'Registration Failed' : 'Sign-In Failed';
-        let friendlyMsg = err.message || 'An error occurred during authentication.';
+        let friendlyMsg = 'Unable to sign in right now. Please try again.';
 
-        if (err.code === 'auth/user-not-found') {
-          friendlyTitle = 'User Not Found';
-          friendlyMsg = 'No account exists with this email address. Please verify your email or click "Need an account? Register" above.';
-        } else if (err.code === 'auth/wrong-password') {
-          friendlyTitle = 'Incorrect Password';
-          friendlyMsg = 'The password entered is incorrect. Please double-check and try again.';
-        } else if (err.code === 'auth/invalid-credential') {
+        if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
           friendlyTitle = 'Invalid Credentials';
-          friendlyMsg = 'Invalid email or password. Please verify your login credentials or register an account.';
+          friendlyMsg = 'Invalid email or password. Please check your details and try again.';
         } else if (err.code === 'auth/email-already-in-use') {
           friendlyTitle = 'Email Already Registered';
-          friendlyMsg = 'An account with this email already exists. Please switch to "Sign In" mode.';
+          friendlyMsg = 'An account with this email already exists. Please switch to Sign In.';
         } else if (err.code === 'auth/weak-password') {
           friendlyTitle = 'Weak Password';
-          friendlyMsg = 'The password is too weak. Firebase requires at least 6 characters.';
+          friendlyMsg = 'Please choose a stronger password (at least 8 characters with a letter and number).';
         } else if (err.code === 'auth/invalid-email') {
           friendlyTitle = 'Invalid Email Format';
-          friendlyMsg = 'The email address format is not recognized by Firebase.';
-        } else if (err.code === 'auth/configuration-not-found' || (err.message && err.message.toLowerCase().includes('configuration-not-found'))) {
-          friendlyTitle = 'Sign-In Service Not Configured';
-          friendlyMsg = 'Email/Password sign-in is not configured for this session. Please connect your account service below.';
-          showAuthConfigPrompt();
-        } else if (err.code === 'auth/operation-not-allowed') {
-          friendlyTitle = 'Email/Password Sign-In Disabled';
-          friendlyMsg = 'Email/Password sign-in is currently disabled. Please use Google Login instead.';
+          friendlyMsg = 'Please enter a valid email address.';
         } else if (err.code === 'auth/too-many-requests') {
-          friendlyTitle = 'Too Many Failed Attempts';
-          friendlyMsg = 'Access to this account has been temporarily disabled due to many failed login attempts. Please wait a moment and try again.';
+          friendlyTitle = 'Too Many Attempts';
+          friendlyMsg = 'Too many failed attempts. Please wait a moment and try again.';
         } else if (err.code === 'auth/network-request-failed') {
           friendlyTitle = 'Network Error';
-          friendlyMsg = 'Unable to reach Firebase authentication servers. Please verify your internet connection.';
+          friendlyMsg = 'Unable to reach the sign-in service. Check your connection and try again.';
         }
 
-        showToast(friendlyTitle + ': ' + friendlyMsg, 'error');
+        showToast(friendlyMsg, 'error');
         showAuthModalError(friendlyTitle, friendlyMsg);
       } finally {
         if (submitBtn) {
@@ -3657,53 +3537,10 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
       showToast(`Switched to Room ${groupId}`, 'info');
     }
 
-    function openCloudModal() {
-      const modal = document.getElementById('cloudModal');
-      modal.classList.remove('hidden');
-      requestAnimationFrame(() => {
-        modal.classList.remove('opacity-0');
-        modal.firstElementChild.classList.remove('scale-95');
-      });
-    }
-
-    function closeCloudModal() {
-      const modal = document.getElementById('cloudModal');
-      modal.classList.add('opacity-0');
-      modal.firstElementChild.classList.add('scale-95');
-      setTimeout(() => modal.classList.add('hidden'), 200);
-    }
-
-    function handleSaveFirebaseConfig(e) {
-      e.preventDefault();
-      const apiKey = document.getElementById('fbApiKey').value.trim();
-      const projectId = document.getElementById('fbProjectId').value.trim();
-      const authDomain = (document.getElementById('fbAuthDomain')?.value || '').trim();
-      const appId = (document.getElementById('fbAppId')?.value || '').trim();
-      if (!apiKey || !projectId) {
-        showToast('Please enter apiKey and projectId', 'warning');
-        return;
-      }
-      const cfg = {
-        apiKey,
-        projectId,
-        ...(authDomain ? { authDomain } : { authDomain: `${projectId}.firebaseapp.com` }),
-        ...(appId ? { appId } : {})
-      };
-      try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg)); } catch (_e) {}
-      try { sessionStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg)); } catch (_e) {}
-      closeCloudModal();
-      reinitFirebaseWithConfig(cfg);
-      showToast('Firebase settings saved in this browser.', 'success');
-    }
-
-    function clearFirebaseConfig() {
-      sessionStorage.removeItem(FB_CONFIG_KEY);
-      localStorage.removeItem(FB_CONFIG_KEY);
-      isCloudOnline = false;
-      closeCloudModal();
-      setCloudStatusUI(false, 'Local Peer Mode');
-      showToast('Cloud disabled; using local storage', 'info');
-    }
+    function openCloudModal() {}
+    function closeCloudModal() {}
+    function handleSaveFirebaseConfig(e) { if (e) e.preventDefault(); }
+    function clearFirebaseConfig() {}
 
     // Keyboard support for Quick Calculator (Escape NEVER closes mandatory auth modal)
     window.addEventListener('keydown', (e) => {
@@ -3742,12 +3579,25 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
       }
     });
 
-    // App Startup (keep dashboard locked until auth is verified by server or onAuthStateChanged)
+    // App Startup (initialize Firebase immediately when firebase-config.js is present; keep dashboard locked until signed in)
     window.addEventListener('DOMContentLoaded', async () => {
       loadLocalState();
       applyDarkMode();
       lockDashboard();
-      await loadServerRuntimeConfig();
+
+      // Initialize Firebase immediately if external firebase-config.js loaded cleanly
+      if (getCurrentFirebaseConfig() && typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+        initFirebaseCloud();
+        getFirebaseAuth();
+      } else {
+        await loadServerRuntimeConfig();
+        const sdk = await ensureFirebaseSdkLoaded();
+        if (sdk.ok) {
+          initFirebaseCloud();
+          getFirebaseAuth();
+        }
+      }
+
       if (serverConfig.backendOnline) {
         try {
           const meResp = await fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' });
@@ -3769,7 +3619,7 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
           }
         } catch (_e) {}
       }
-      initFirebaseCloud();
+
       renderApp();
     });
   </script>

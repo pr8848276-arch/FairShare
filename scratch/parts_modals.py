@@ -27,20 +27,6 @@ MODALS_HTML = r"""
           </div>
           <button type="button" onclick="hideAuthModalError()" class="text-rose-400 hover:text-rose-700 p-0.5 font-bold">✕</button>
         </div>
-
-        <!-- Optional Session Config Prompt (only shown if sign-in reports missing configuration) -->
-        <div id="authConfigPromptBox" class="hidden mt-3 pt-3 border-t border-rose-200/80 dark:border-rose-900/80 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-slate-800 dark:text-slate-200 text-[11px]">Connect Account Service:</span>
-            <button type="button" onclick="pasteFirebaseConfigFromClipboard()" class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-              Paste Config
-            </button>
-          </div>
-          <textarea id="authConfigPasteInput" rows="3" placeholder='{ "apiKey": "...", "projectId": "...", "authDomain": "..." }' class="w-full text-[10px] font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-          <button type="button" onclick="applyCustomFirebaseConfig()" class="w-full py-2 px-3 bg-gradient-to-b from-indigo-500 to-indigo-600 text-white font-bold rounded-xl text-[11px] btn-3d-primary">
-            Save &amp; Retry Sign In
-          </button>
-        </div>
       </div>
 
       <!-- Auth Method Selector Tabs -->
@@ -644,44 +630,6 @@ MODALS_HTML = r"""
           <input type="text" id="joinRoomCodeInput" required placeholder="e.g. ROOM-101" class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-mono uppercase">
         </div>
         <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm">Join Group</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- FIREBASE CLOUD STORAGE CONFIG MODAL -->
-  <div id="cloudModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="card-3d-modal rounded-3xl max-w-md w-full p-6 transform scale-95 transition-transform duration-200 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-        <h3 class="text-base font-bold text-slate-900 dark:text-white">Firebase Cloud Settings</h3>
-        <button onclick="closeCloudModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-      <div class="my-3 p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800 text-xs">
-        <strong id="cloudModalStatusTitle" class="block font-bold text-emerald-800 dark:text-emerald-200">Firebase Live Active</strong>
-        <p id="cloudModalStatusDesc" class="text-emerald-700 dark:text-emerald-300 mt-0.5">Syncs across multiple phones and tabs in real time.</p>
-      </div>
-      <form onsubmit="handleSaveFirebaseConfig(event)" class="space-y-2 text-xs">
-        <div>
-          <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">API Key</label>
-          <input type="text" id="fbApiKey" value="" placeholder="Enter your API key" autocomplete="off" spellcheck="false" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Project ID</label>
-          <input type="text" id="fbProjectId" value="" placeholder="Enter your project ID" autocomplete="off" spellcheck="false" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Auth Domain</label>
-          <input type="text" id="fbAuthDomain" value="" placeholder="your-project.firebaseapp.com" autocomplete="off" spellcheck="false" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">App ID</label>
-          <input type="text" id="fbAppId" value="" placeholder="1:000000000000:web:..." autocomplete="off" spellcheck="false" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
-        </div>
-        <div class="flex justify-between items-center pt-3">
-          <button type="button" onclick="clearFirebaseConfig()" class="text-xs text-rose-500 hover:underline">Disconnect Cloud</button>
-          <button type="submit" class="px-4 py-2 bg-indigo-600 text-white font-bold rounded-xl shadow-sm">Save & Connect</button>
-        </div>
       </form>
     </div>
   </div>
