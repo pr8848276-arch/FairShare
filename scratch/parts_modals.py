@@ -1,27 +1,24 @@
 # Modals and Floating Calculator Widget
 MODALS_HTML = r"""
-  <!-- AUTHENTICATION / LANDING MODAL (GOOGLE & EMAIL/PASSWORD & DEMO) -->
-  <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-md hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200 max-h-[95vh] overflow-y-auto">
+  <!-- MANDATORY AUTHENTICATION GATE MODAL (NO CLOSE / NO BYPASS) -->
+  <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 auth-backdrop-3d transition-opacity duration-200">
+    <div class="card-3d-modal rounded-3xl max-w-md w-full p-6 sm:p-7 transform transition-transform duration-200 max-h-[95vh] overflow-y-auto">
       
-      <!-- Modal Header -->
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+      <!-- Modal Header (No close X button — sign-in is mandatory) -->
+      <div class="flex items-center justify-between pb-4 border-b border-slate-200/70 dark:border-slate-700/60">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white font-extrabold flex items-center justify-center text-xl shadow-md shadow-indigo-500/30">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 text-white font-extrabold flex items-center justify-center text-xl icon-3d shrink-0">
             🔐
           </div>
           <div>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white" id="authModalTitle">Welcome to FairShare</h3>
-            <p class="text-xs text-slate-500">Sign in to manage and view private group expenses</p>
+            <h3 class="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight" id="authModalTitle">Welcome to FairShare</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Sign in to access your private group expenses</p>
           </div>
         </div>
-        <button onclick="closeAuthModal()" class="p-1 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
       </div>
 
-      <!-- Inline Error Alert Box (Clean user feedback for domain/credential/popup issues) -->
-      <div id="authModalErrorBox" class="hidden my-3 p-3.5 rounded-2xl text-xs bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-900/80 text-rose-800 dark:text-rose-200">
+      <!-- Inline Error Alert Box (Clean user feedback for credential/popup issues) -->
+      <div id="authModalErrorBox" class="hidden my-3 p-3.5 rounded-2xl text-xs bg-rose-50/95 dark:bg-rose-950/75 border border-rose-200 dark:border-rose-900/80 text-rose-800 dark:text-rose-200 shadow-sm">
         <div class="flex items-start gap-2">
           <span class="text-base leading-none">⚠️</span>
           <div class="flex-1">
@@ -31,46 +28,38 @@ MODALS_HTML = r"""
           <button type="button" onclick="hideAuthModalError()" class="text-rose-400 hover:text-rose-700 p-0.5 font-bold">✕</button>
         </div>
 
-        <!-- Inline Prompt to Enter / Paste Firebase Keys (auth/configuration-not-found) -->
+        <!-- Optional Session Config Prompt (only shown if sign-in reports missing configuration) -->
         <div id="authConfigPromptBox" class="hidden mt-3 pt-3 border-t border-rose-200/80 dark:border-rose-900/80 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-slate-800 dark:text-slate-200 text-[11px]">🔧 Enter or Paste Firebase Keys:</span>
+            <span class="font-bold text-slate-800 dark:text-slate-200 text-[11px]">Connect Account Service:</span>
             <button type="button" onclick="pasteFirebaseConfigFromClipboard()" class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-              📋 Paste from Clipboard
+              Paste Config
             </button>
           </div>
-          <p class="text-[10px] text-slate-600 dark:text-slate-400 leading-normal">
-            Paste your Firebase web config JSON or object below (from Firebase Console &gt; Project Settings &gt; General &gt; Your apps):
-          </p>
           <textarea id="authConfigPasteInput" rows="3" placeholder='{ "apiKey": "...", "projectId": "...", "authDomain": "..." }' class="w-full text-[10px] font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="applyCustomFirebaseConfig()" class="flex-1 py-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold rounded-xl text-[11px] transition shadow-sm">
-              💾 Save Keys & Retry
-            </button>
-            <button type="button" onclick="continueAsGuest()" class="flex-1 py-1.5 px-3 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 font-bold rounded-xl text-[11px] transition border border-slate-300 dark:border-slate-700">
-              👤 Continue as Guest
-            </button>
-          </div>
+          <button type="button" onclick="applyCustomFirebaseConfig()" class="w-full py-2 px-3 bg-gradient-to-b from-indigo-500 to-indigo-600 text-white font-bold rounded-xl text-[11px] btn-3d-primary">
+            Save &amp; Retry Sign In
+          </button>
         </div>
       </div>
 
       <!-- Auth Method Selector Tabs -->
-      <div class="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl my-4 text-xs font-semibold">
-        <button type="button" onclick="switchAuthTab('google')" id="authTabGoogleBtn" class="flex-1 py-2 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-bold shadow-sm transition">
+      <div class="flex items-center gap-1.5 p-1.5 bg-slate-200/60 dark:bg-slate-800/80 rounded-2xl my-4 text-xs font-semibold calc-screen-3d">
+        <button type="button" onclick="switchAuthTab('google')" id="authTabGoogleBtn" class="flex-1 py-2 rounded-xl bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-bold btn-3d">
           Google Login
         </button>
-        <button type="button" onclick="switchAuthTab('email')" id="authTabEmailBtn" class="flex-1 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
-          Email & Password
+        <button type="button" onclick="switchAuthTab('email')" id="authTabEmailBtn" class="flex-1 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+          Email &amp; Password
         </button>
       </div>
 
       <!-- Tab 1: Google Sign In -->
       <div id="authGoogleTabContent" class="space-y-4">
-        <p class="text-xs text-slate-600 dark:text-slate-400">
-          Fast and secure authentication using your Google account via Firebase Auth.
+        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+          Sign in quickly and securely using your Google account.
         </p>
 
-        <button type="button" id="googleSignInBtn" onclick="handleGoogleSignIn()" class="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl border border-slate-300 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm shadow-sm transition hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-98">
+        <button type="button" id="googleSignInBtn" onclick="handleGoogleSignIn()" class="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-2xl border border-slate-200/90 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 bg-gradient-to-b from-white to-slate-50 dark:from-slate-700/80 dark:to-slate-800 text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm btn-3d">
           <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
             <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -105,55 +94,14 @@ MODALS_HTML = r"""
           <input type="password" id="authPasswordInput" required minlength="8" autocomplete="current-password" placeholder="••••••••" class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
 
-        <button type="submit" id="authEmailSubmitBtn" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-indigo-600/30 transition">
+        <button type="submit" id="authEmailSubmitBtn" class="w-full py-2.5 px-4 bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-500 hover:to-indigo-700 text-white font-bold text-xs sm:text-sm rounded-2xl btn-3d-primary">
           Sign In with Email
         </button>
       </form>
 
-      <!-- Continue as Guest Option (Bypass for Offline / Instant Preview) -->
-      <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-        <button type="button" onclick="continueAsGuest()" class="w-full py-2.5 px-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50/50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs transition flex items-center justify-center gap-2">
-          <span>👤</span>
-          <span>Continue as Guest (Preview Offline)</span>
-        </button>
-      </div>
-
-      <!-- Instant Quick Test / Demo Accounts -->
-      <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
-        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">⚡ Quick 1-Click Demo Profiles:</span>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="loginAsDemoUser('Rahul Sharma', 'rahul@fairshare.app', 'rahul@okhdfcbank')" class="p-2 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-left border border-slate-200 dark:border-slate-700 transition">
-            <span class="text-xs font-bold text-slate-900 dark:text-white block truncate">Rahul</span>
-            <span class="text-[9px] text-slate-400 block truncate">rahul@upi</span>
-          </button>
-          <button type="button" onclick="loginAsDemoUser('Amit Verma', 'amit@fairshare.app', 'amit@okaxis')" class="p-2 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-left border border-slate-200 dark:border-slate-700 transition">
-            <span class="text-xs font-bold text-slate-900 dark:text-white block truncate">Amit</span>
-            <span class="text-[9px] text-slate-400 block truncate">amit@okaxis</span>
-          </button>
-          <button type="button" onclick="loginAsDemoUser('Pooja Patel', 'pooja@fairshare.app', 'pooja@paytm')" class="p-2 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-left border border-slate-200 dark:border-slate-700 transition">
-            <span class="text-xs font-bold text-slate-900 dark:text-white block truncate">Pooja</span>
-            <span class="text-[9px] text-slate-400 block truncate">pooja@paytm</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Developer Console / Firebase Setup Helper Info -->
-      <div class="mt-4 text-[11px] text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-800">
-        <details>
-          <summary class="cursor-pointer font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 select-none">
-            <span>⚙️ Firebase Setup Help for Developers</span>
-          </summary>
-          <div class="mt-2 space-y-1 text-slate-600 dark:text-slate-400 pl-1 text-[11px] leading-relaxed">
-            <p>1. In <a href="https://console.firebase.google.com" target="_blank" class="underline text-indigo-500 font-semibold">Firebase Console</a> &gt; <strong>Authentication</strong> &gt; <strong>Sign-in method</strong>, enable <strong>Google</strong> and <strong>Email/Password</strong>.</p>
-            <p>2. In <strong>Authentication</strong> &gt; <strong>Settings</strong> &gt; <strong>Authorized domains</strong>, ensure these domains are listed:</p>
-            <ul class="list-disc list-inside font-mono text-[10px] text-slate-700 dark:text-slate-300 py-1 bg-slate-100 dark:bg-slate-900 px-2 rounded-lg">
-              <li>pr8848276-arch.github.io</li>
-              <li>localhost</li>
-              <li>127.0.0.1</li>
-            </ul>
-          </div>
-        </details>
-      </div>
+      <p class="mt-5 pt-3 border-t border-slate-200/70 dark:border-slate-800 text-center text-[11px] text-slate-400 dark:text-slate-500">
+        Protected workspace &bull; Sign in required to continue
+      </p>
 
     </div>
   </div>
@@ -161,7 +109,7 @@ MODALS_HTML = r"""
 
   <!-- AI RECEIPT & BILL SCANNER MODAL (CAMERA / UPLOAD OCR) -->
   <div id="receiptScannerModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-md hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200 max-h-[92vh] overflow-y-auto">
+    <div class="card-3d-modal rounded-3xl max-w-lg w-full p-6 transform scale-95 transition-transform duration-200 max-h-[92vh] overflow-y-auto">
       
       <!-- Modal Header -->
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -245,7 +193,7 @@ MODALS_HTML = r"""
 
   <!-- DIRECT UPI PAYMENT MODAL (INDIA UPI DEEP LINKS & QR CODE) -->
   <div id="upiPaymentModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-md hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200 text-center">
+    <div class="card-3d-modal rounded-3xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-200 text-center">
       
       <!-- Modal Header -->
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 text-left">
@@ -296,7 +244,7 @@ MODALS_HTML = r"""
 
   <!-- SET MEMBER UPI ID MODAL -->
   <div id="setUpiModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200">
+    <div class="card-3d-modal rounded-3xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-200">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <h3 class="text-base font-bold text-slate-900 dark:text-white" id="setUpiModalTitle">Set Member UPI ID</h3>
         <button onclick="closeSetUpiModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
@@ -518,7 +466,7 @@ MODALS_HTML = r"""
 
   <!-- ADD RECURRING BILL MODAL -->
   <div id="addRecurringModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200">
+    <div class="card-3d-modal rounded-3xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-200">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <h3 class="text-base font-bold text-slate-900 dark:text-white">New Recurring Bill</h3>
         <button onclick="closeAddRecurringModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600">
@@ -571,7 +519,7 @@ MODALS_HTML = r"""
 
   <!-- USER IDENTITY MODAL ("WHO ARE YOU?") -->
   <div id="userIdentifyModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200">
+    <div class="card-3d-modal rounded-3xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-200">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl shadow-sm">
@@ -598,7 +546,7 @@ MODALS_HTML = r"""
 
   <!-- INDIVIDUAL SETTLEMENT MODAL ("SETTLE MY SHARE") -->
   <div id="settleShareModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200 max-h-[90vh] overflow-y-auto">
+    <div class="card-3d-modal rounded-3xl max-w-lg w-full p-6 transform scale-95 transition-transform duration-200 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <div class="flex items-center gap-2.5">
           <span class="text-xl">🤝</span>
@@ -619,7 +567,7 @@ MODALS_HTML = r"""
 
   <!-- EDIT / RENAME MEMBER MODAL -->
   <div id="renameMemberModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200">
+    <div class="card-3d-modal rounded-3xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-200">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <h3 class="text-base font-bold text-slate-900 dark:text-white">Rename Member</h3>
         <button onclick="closeRenameMemberModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600">
@@ -642,7 +590,7 @@ MODALS_HTML = r"""
 
   <!-- SHARE GROUP & ROOM CODE MODAL -->
   <div id="shareModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200 text-center">
+    <div class="card-3d-modal rounded-3xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-200 text-center">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 text-left">
         <div>
           <h3 class="text-base font-bold text-slate-900 dark:text-white">Share Group Room</h3>
@@ -668,7 +616,7 @@ MODALS_HTML = r"""
 
   <!-- SWITCH OR CREATE GROUP MODAL -->
   <div id="groupSwitchModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200">
+    <div class="card-3d-modal rounded-3xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-200">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <h3 class="text-base font-bold text-slate-900 dark:text-white">Switch or New Group</h3>
         <button onclick="closeGroupSwitchModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600">
@@ -702,7 +650,7 @@ MODALS_HTML = r"""
 
   <!-- FIREBASE CLOUD STORAGE CONFIG MODAL -->
   <div id="cloudModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200 max-h-[90vh] overflow-y-auto">
+    <div class="card-3d-modal rounded-3xl max-w-md w-full p-6 transform scale-95 transition-transform duration-200 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <h3 class="text-base font-bold text-slate-900 dark:text-white">Firebase Cloud Settings</h3>
         <button onclick="closeCloudModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600">
@@ -738,11 +686,11 @@ MODALS_HTML = r"""
     </div>
   </div>
 
-  <!-- DOCKED FLOATING BOTTOM QUICK CALCULATOR WIDGET (RULE PRESERVED INTACT) -->
-  <div id="calculatorWidget" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 select-none">
+  <!-- DOCKED FLOATING BOTTOM QUICK CALCULATOR WIDGET (RULE PRESERVED INTACT, LOCKED UNTIL AUTH) -->
+  <div id="calculatorWidget" class="hidden fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 select-none">
     
     <!-- Expanded Calculator Drawer / Panel -->
-    <div id="calcExpandedPanel" class="hidden mb-3 bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-2xl w-80 sm:w-88 transform transition-all duration-200 origin-bottom-right scale-95 opacity-0 pointer-events-none">
+    <div id="calcExpandedPanel" class="hidden mb-3 card-3d-modal rounded-3xl p-4 sm:p-5 w-80 sm:w-88 transform transition-all duration-200 origin-bottom-right scale-95 opacity-0 pointer-events-none">
       
       <!-- Top Title & Controls -->
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -759,7 +707,7 @@ MODALS_HTML = r"""
       </div>
 
       <!-- Calculator Display Screen -->
-      <div class="my-3 p-3 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-700 text-right">
+      <div class="my-3 p-3 bg-slate-100/90 dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700 text-right calc-screen-3d">
         <div id="calcExpressionDisplay" class="text-xs font-mono text-slate-400 h-4 truncate">0</div>
         <div class="flex items-baseline justify-end gap-1 mt-1">
           <span id="calcDisplayPrefix" class="text-xs text-indigo-600 dark:text-indigo-400 font-bold">₹</span>
@@ -777,43 +725,43 @@ MODALS_HTML = r"""
       </div>
 
       <!-- Insert into Amount Button (RULE PRESERVED) -->
-      <button type="button" onclick="insertCalcResultIntoAmount()" class="w-full mb-3 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-1.5">
+      <button type="button" onclick="insertCalcResultIntoAmount()" class="w-full mb-3 py-2.5 px-3 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-500 hover:to-emerald-700 text-white font-bold text-xs btn-3d-emerald flex items-center justify-center gap-1.5">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
         <span>Insert into Expense Amount</span>
       </button>
 
-      <!-- Calculator Keypad (4x5 Grid) -->
-      <div class="grid grid-cols-4 gap-1.5 text-xs font-bold">
-        <button type="button" onclick="calcClear()" class="p-2.5 rounded-xl bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 hover:bg-rose-100">C</button>
-        <button type="button" onclick="calcBackspace()" class="p-2.5 rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200">⌫</button>
-        <button type="button" onclick="calcOperator('%')" class="p-2.5 rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200">%</button>
-        <button type="button" onclick="calcOperator('/')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100">÷</button>
+      <!-- Calculator Keypad (4x5 3D Tactile Grid) -->
+      <div class="grid grid-cols-4 gap-2 text-xs font-bold">
+        <button type="button" onclick="calcClear()" class="p-2.5 rounded-xl bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 hover:bg-rose-100 calc-key-3d">C</button>
+        <button type="button" onclick="calcBackspace()" class="p-2.5 rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 calc-key-3d">⌫</button>
+        <button type="button" onclick="calcOperator('%')" class="p-2.5 rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 calc-key-3d">%</button>
+        <button type="button" onclick="calcOperator('/')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 hover:bg-indigo-100 calc-key-3d">÷</button>
 
-        <button type="button" onclick="calcNumber('7')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">7</button>
-        <button type="button" onclick="calcNumber('8')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">8</button>
-        <button type="button" onclick="calcNumber('9')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">9</button>
-        <button type="button" onclick="calcOperator('*')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100">×</button>
+        <button type="button" onclick="calcNumber('7')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">7</button>
+        <button type="button" onclick="calcNumber('8')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">8</button>
+        <button type="button" onclick="calcNumber('9')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">9</button>
+        <button type="button" onclick="calcOperator('*')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 hover:bg-indigo-100 calc-key-3d">×</button>
 
-        <button type="button" onclick="calcNumber('4')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">4</button>
-        <button type="button" onclick="calcNumber('5')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">5</button>
-        <button type="button" onclick="calcNumber('6')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">6</button>
-        <button type="button" onclick="calcOperator('-')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100">−</button>
+        <button type="button" onclick="calcNumber('4')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">4</button>
+        <button type="button" onclick="calcNumber('5')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">5</button>
+        <button type="button" onclick="calcNumber('6')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">6</button>
+        <button type="button" onclick="calcOperator('-')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 hover:bg-indigo-100 calc-key-3d">−</button>
 
-        <button type="button" onclick="calcNumber('1')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">1</button>
-        <button type="button" onclick="calcNumber('2')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">2</button>
-        <button type="button" onclick="calcNumber('3')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">3</button>
-        <button type="button" onclick="calcOperator('+')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100">+</button>
+        <button type="button" onclick="calcNumber('1')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">1</button>
+        <button type="button" onclick="calcNumber('2')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">2</button>
+        <button type="button" onclick="calcNumber('3')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">3</button>
+        <button type="button" onclick="calcOperator('+')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 hover:bg-indigo-100 calc-key-3d">+</button>
 
-        <button type="button" onclick="calcNumber('0')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">0</button>
-        <button type="button" onclick="calcNumber('00')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">00</button>
-        <button type="button" onclick="calcDecimal()" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">.</button>
-        <button type="button" onclick="calcEquals()" class="p-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">=</button>
+        <button type="button" onclick="calcNumber('0')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">0</button>
+        <button type="button" onclick="calcNumber('00')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">00</button>
+        <button type="button" onclick="calcDecimal()" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">.</button>
+        <button type="button" onclick="calcEquals()" class="p-2.5 rounded-xl bg-gradient-to-b from-indigo-500 to-indigo-600 text-white hover:from-indigo-500 hover:to-indigo-700 btn-3d-primary">=</button>
       </div>
 
     </div>
 
     <!-- Collapsed Bottom Floating Pill / Button -->
-    <button type="button" onclick="toggleCalculator()" class="flex items-center gap-2.5 px-4 py-3 rounded-full bg-slate-900/90 dark:bg-indigo-600/95 hover:bg-indigo-600 text-white shadow-2xl backdrop-blur-md border border-slate-700/80 dark:border-indigo-500/50 transition-all transform hover:scale-105 active:scale-95 group">
+    <button type="button" onclick="toggleCalculator()" class="flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-b from-slate-800 to-slate-950 dark:from-indigo-500 dark:to-indigo-700 text-white btn-3d-primary border border-white/15 group">
       <span class="text-base sm:text-lg">🧮</span>
       <div class="text-left pr-1">
         <span class="text-[10px] text-slate-300 dark:text-indigo-200 block font-semibold leading-none">Bill Calc</span>

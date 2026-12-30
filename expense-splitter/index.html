@@ -39,10 +39,13 @@
     }
   </script>
 
-  <!-- Firebase Compat SDKs (via CDN) -->
+  <!-- Firebase Compat SDKs (official order: app -> auth -> firestore) -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <!-- Optional local gitignored config.js (loaded synchronously when present; never committed) -->
+  <script src="config.js" onerror="/* optional local config absent */"></script>
 
   <!-- QR Code Generator CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -100,19 +103,309 @@
       border-color: #818cf8;
       color: #a5b4fc;
     }
+
+    /* ==========================================================================
+       MODERN 3D GLASSMORPHIC & SOFT-3D (NEUMORPHIC + ELEVATED DEPTH) THEME
+       ========================================================================== */
+    :root {
+      --bg-mesh-light:
+        radial-gradient(at 10% 8%, rgba(99, 102, 241, 0.16) 0px, transparent 48%),
+        radial-gradient(at 92% 12%, rgba(168, 85, 247, 0.14) 0px, transparent 45%),
+        radial-gradient(at 78% 88%, rgba(20, 184, 166, 0.12) 0px, transparent 48%),
+        radial-gradient(at 16% 85%, rgba(236, 72, 153, 0.08) 0px, transparent 42%),
+        linear-gradient(145deg, #f3f6fc 0%, #eaeef9 50%, #f5f7fd 100%);
+      --bg-mesh-dark:
+        radial-gradient(at 12% 10%, rgba(99, 102, 241, 0.22) 0px, transparent 48%),
+        radial-gradient(at 88% 15%, rgba(168, 85, 247, 0.18) 0px, transparent 46%),
+        radial-gradient(at 76% 86%, rgba(16, 185, 129, 0.13) 0px, transparent 46%),
+        linear-gradient(155deg, #070b18 0%, #0d1326 52%, #090e1d 100%);
+      --card-shadow-light:
+        0 18px 36px -14px rgba(30, 41, 82, 0.14),
+        0 8px 16px -8px rgba(79, 70, 229, 0.10),
+        0 2px 4px rgba(15, 23, 42, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92),
+        inset 0 -1px 0 rgba(148, 163, 184, 0.16);
+      --card-shadow-hover-light:
+        0 26px 46px -16px rgba(30, 41, 82, 0.20),
+        0 12px 22px -10px rgba(79, 70, 229, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        inset 0 -1px 0 rgba(99, 102, 241, 0.14);
+      --card-shadow-dark:
+        0 22px 42px -14px rgba(0, 0, 0, 0.65),
+        0 10px 20px -10px rgba(79, 70, 229, 0.22),
+        0 1px 2px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.10),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+      --card-shadow-hover-dark:
+        0 28px 52px -14px rgba(0, 0, 0, 0.78),
+        0 14px 28px -10px rgba(99, 102, 241, 0.30),
+        inset 0 1px 0 rgba(255, 255, 255, 0.15),
+        inset 0 -1px 0 rgba(99, 102, 241, 0.18);
+    }
+
+    body {
+      background: var(--bg-mesh-light) !important;
+      background-attachment: fixed !important;
+      perspective: 1400px;
+    }
+
+    .dark body {
+      background: var(--bg-mesh-dark) !important;
+      background-attachment: fixed !important;
+    }
+
+    /* Elevated 3D Header */
+    .header-3d {
+      background: rgba(255, 255, 255, 0.78) !important;
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.85) !important;
+      box-shadow:
+        0 10px 30px -12px rgba(30, 41, 82, 0.14),
+        0 1px 0 rgba(148, 163, 184, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .dark .header-3d {
+      background: rgba(11, 17, 34, 0.78) !important;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+      box-shadow:
+        0 14px 34px -12px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Glassmorphic Soft-3D Floating Cards */
+    .card-3d {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.88), rgba(244, 247, 255, 0.78)) !important;
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.9) !important;
+      box-shadow: var(--card-shadow-light) !important;
+      transform: translateZ(0);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease;
+    }
+    .card-3d:hover {
+      transform: translateY(-3px) translateZ(6px);
+      box-shadow: var(--card-shadow-hover-light) !important;
+      border-color: rgba(129, 140, 248, 0.38) !important;
+    }
+    .dark .card-3d {
+      background: linear-gradient(145deg, rgba(22, 31, 56, 0.86), rgba(13, 19, 38, 0.84)) !important;
+      border: 1px solid rgba(148, 163, 184, 0.15) !important;
+      box-shadow: var(--card-shadow-dark) !important;
+    }
+    .dark .card-3d:hover {
+      box-shadow: var(--card-shadow-hover-dark) !important;
+      border-color: rgba(129, 140, 248, 0.32) !important;
+    }
+
+    /* Hero 3D Perspective Card (Settlement, Analytics & Recurring Banners) */
+    .card-3d-hero {
+      box-shadow:
+        0 26px 52px -18px rgba(49, 46, 129, 0.48),
+        0 10px 24px -10px rgba(15, 23, 42, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.24) !important;
+      border: 1px solid rgba(165, 180, 252, 0.28) !important;
+      transform: translateZ(0);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+    }
+    .card-3d-hero:hover {
+      transform: perspective(1200px) rotateX(0.6deg) translateY(-3px);
+      box-shadow:
+        0 34px 64px -20px rgba(49, 46, 129, 0.56),
+        0 14px 28px -10px rgba(15, 23, 42, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.28) !important;
+    }
+
+    /* 3D Modal Shell */
+    .card-3d-modal {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(241, 245, 255, 0.92)) !important;
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.95) !important;
+      box-shadow:
+        0 35px 75px -18px rgba(15, 23, 42, 0.34),
+        0 16px 32px -12px rgba(79, 70, 229, 0.22),
+        inset 0 1px 1px rgba(255, 255, 255, 1),
+        inset 0 -2px 0 rgba(148, 163, 184, 0.22) !important;
+    }
+    .dark .card-3d-modal {
+      background: linear-gradient(155deg, rgba(21, 30, 54, 0.95), rgba(11, 16, 32, 0.96)) !important;
+      border: 1px solid rgba(148, 163, 184, 0.18) !important;
+      box-shadow:
+        0 38px 80px -18px rgba(0, 0, 0, 0.85),
+        0 18px 36px -12px rgba(79, 70, 229, 0.28),
+        inset 0 1px 1px rgba(255, 255, 255, 0.12),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.5) !important;
+    }
+
+    /* Ambient 3D Auth Backdrop */
+    .auth-backdrop-3d {
+      background:
+        radial-gradient(circle at 18% 22%, rgba(99, 102, 241, 0.40) 0%, transparent 45%),
+        radial-gradient(circle at 82% 78%, rgba(168, 85, 247, 0.35) 0%, transparent 46%),
+        radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.78) 0%, rgba(7, 11, 24, 0.92) 100%) !important;
+      backdrop-filter: blur(18px) saturate(135%) !important;
+      -webkit-backdrop-filter: blur(18px) saturate(135%) !important;
+    }
+
+    /* Subtle Recessed 3D Inputs & Well Displays */
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea,
+    .calc-screen-3d {
+      box-shadow:
+        inset 0 2px 5px rgba(15, 23, 42, 0.08),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.85),
+        0 1px 0 rgba(255, 255, 255, 0.65);
+      transition: box-shadow 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    }
+    .dark input:not([type="checkbox"]):not([type="radio"]),
+    .dark select,
+    .dark textarea,
+    .dark .calc-screen-3d {
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.50),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    /* Global Tactile 3D Raised Buttons */
+    button:not(:disabled) {
+      transform: translateY(0);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease;
+    }
+    button:not(:disabled):hover {
+      transform: translateY(-2px);
+    }
+    button:not(:disabled):active {
+      transform: translateY(2px) !important;
+    }
+
+    .btn-3d {
+      box-shadow:
+        0 6px 14px -4px rgba(30, 41, 82, 0.22),
+        0 3px 0 rgba(15, 23, 42, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+    .btn-3d:hover {
+      box-shadow:
+        0 10px 20px -6px rgba(30, 41, 82, 0.28),
+        0 4px 0 rgba(15, 23, 42, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .btn-3d:active {
+      box-shadow:
+        0 2px 6px -2px rgba(30, 41, 82, 0.20),
+        0 1px 0 rgba(15, 23, 42, 0.12),
+        inset 0 2px 3px rgba(15, 23, 42, 0.08);
+    }
+    .dark .btn-3d {
+      box-shadow:
+        0 8px 18px -6px rgba(0, 0, 0, 0.58),
+        0 3px 0 rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    .dark .btn-3d:active {
+      box-shadow:
+        0 2px 6px rgba(0, 0, 0, 0.5),
+        0 1px 0 rgba(0, 0, 0, 0.35),
+        inset 0 2px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-3d-primary {
+      box-shadow:
+        0 10px 22px -6px rgba(79, 70, 229, 0.52),
+        0 4px 0 #3730a3,
+        inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
+    }
+    .btn-3d-primary:hover {
+      box-shadow:
+        0 14px 28px -6px rgba(79, 70, 229, 0.62),
+        0 5px 0 #3730a3,
+        inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+    }
+    .btn-3d-primary:active {
+      box-shadow:
+        0 4px 10px -4px rgba(79, 70, 229, 0.45),
+        0 1px 0 #3730a3,
+        inset 0 2px 4px rgba(0, 0, 0, 0.22) !important;
+    }
+
+    .btn-3d-emerald {
+      box-shadow:
+        0 8px 18px -5px rgba(5, 150, 105, 0.45),
+        0 3px 0 #047857,
+        inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+    }
+    .btn-3d-emerald:active {
+      box-shadow:
+        0 3px 8px -2px rgba(5, 150, 105, 0.38),
+        0 1px 0 #047857 !important;
+    }
+
+    /* Tactile 3D Calculator Keys */
+    .calc-key-3d {
+      box-shadow:
+        0 4px 8px -2px rgba(15, 23, 42, 0.14),
+        0 3px 0 rgba(100, 116, 139, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .calc-key-3d:hover {
+      box-shadow:
+        0 6px 12px -3px rgba(79, 70, 229, 0.22),
+        0 4px 0 rgba(99, 102, 241, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .calc-key-3d:active {
+      box-shadow:
+        0 1px 3px rgba(15, 23, 42, 0.18),
+        0 1px 0 rgba(100, 116, 139, 0.22),
+        inset 0 2px 3px rgba(15, 23, 42, 0.12);
+    }
+    .dark .calc-key-3d {
+      box-shadow:
+        0 5px 10px -2px rgba(0, 0, 0, 0.52),
+        0 3px 0 rgba(0, 0, 0, 0.58),
+        inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    }
+    .dark .calc-key-3d:active {
+      box-shadow:
+        0 1px 4px rgba(0, 0, 0, 0.5),
+        0 1px 0 rgba(0, 0, 0, 0.48),
+        inset 0 2px 4px rgba(0, 0, 0, 0.36);
+    }
+
+    /* 3D Icon Badge */
+    .icon-3d {
+      box-shadow:
+        0 10px 20px -6px rgba(79, 70, 229, 0.45),
+        inset 0 2px 1px rgba(255, 255, 255, 0.38),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.22);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card-3d, .card-3d-hero, button {
+        transition: none !important;
+        transform: none !important;
+      }
+    }
   </style>
 </head>
 
-<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-full font-sans antialiased transition-colors duration-200 pb-20 sm:pb-16">
+<body class="text-slate-900 dark:text-slate-100 min-h-full font-sans antialiased transition-colors duration-200 pb-20 sm:pb-16">
+
+  <!-- LOCKED DASHBOARD SHELL (Hidden until user signs in) -->
+  <div id="appDashboardShell" class="hidden">
 
   <!-- TOP APP HEADER -->
-  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+  <header class="sticky top-0 z-30 header-3d">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16 gap-2">
         
-        <!-- Left: Logo & Room Pill -->
+        <!-- Left: Logo -->
         <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 shrink-0">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 flex items-center justify-center text-white icon-3d shrink-0">
             <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
@@ -120,11 +413,6 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 sm:gap-2">
               <span class="font-extrabold text-lg sm:text-xl tracking-tight bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-400 dark:to-purple-400 bg-clip-text text-transparent">FairShare</span>
-              <!-- Cloud Status Pill -->
-              <button onclick="openCloudModal()" id="cloudStatusBtn" class="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 hover:ring-2 hover:ring-emerald-400/40 transition shrink-0" title="Click to configure Cloud Firestore / view sync status">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-subtle" id="cloudStatusDot"></span>
-                <span id="cloudStatusText">Live Sync</span>
-              </button>
             </div>
             <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden sm:block">AI OCR • UPI Settlement • Direct Pair Debt Splitter</p>
           </div>
@@ -183,7 +471,7 @@
           </div>
 
           <!-- Primary Add Expense Button -->
-          <button onclick="openExpenseModal()" class="inline-flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-md shadow-indigo-600/30 transition transform hover:-translate-y-0.5">
+          <button onclick="openExpenseModal()" class="inline-flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-500 hover:to-indigo-700 text-white btn-3d-primary">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
             </svg>
@@ -216,9 +504,9 @@
   <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-24 sm:pb-20">
 
     <!-- ACTIVE GROUP BAR & CONTROLS -->
-    <section class="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/5 dark:from-indigo-950/40 dark:via-purple-950/30 dark:to-slate-900 border border-indigo-200/60 dark:border-indigo-900/60 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+    <section class="card-3d rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div class="flex items-start sm:items-center gap-3">
-        <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-extrabold flex items-center justify-center text-xl shadow-md shadow-indigo-500/30 shrink-0">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white font-extrabold flex items-center justify-center text-xl icon-3d shrink-0">
           <span id="groupIcon">👥</span>
         </div>
         <div>
@@ -239,22 +527,22 @@
 
       <!-- Group Action Buttons -->
       <div class="flex items-center gap-2 flex-wrap">
-        <button onclick="openShareModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition shadow-sm">
+        <button onclick="openShareModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 btn-3d">
           <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
           <span>QR & Link</span>
         </button>
 
-        <button onclick="openReceiptScannerModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/70 dark:hover:bg-amber-900/80 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 transition shadow-sm" title="Scan receipt with OCR">
+        <button onclick="openReceiptScannerModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/70 dark:hover:bg-amber-900/80 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 btn-3d" title="Scan receipt with OCR">
           <span>📸</span>
           <span>Scan Receipt</span>
         </button>
 
-        <button onclick="openGroupSwitchModal()" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition" title="Switch Group or Join Another Room">
+        <button onclick="openGroupSwitchModal()" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 btn-3d" title="Switch Group or Join Another Room">
           <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
           <span>Switch / New</span>
         </button>
 
-        <button onclick="openSettleShareModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700 transition shadow-sm" title="Settle individual balances without deleting bills">
+        <button onclick="openSettleShareModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-500 hover:to-emerald-700 text-white btn-3d-emerald" title="Settle individual balances without deleting bills">
           <span>🤝</span>
           <span>Settle Up</span>
         </button>
@@ -265,7 +553,7 @@
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       
       <!-- Total Group Expense -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm relative overflow-hidden">
+      <div class="card-3d rounded-3xl p-4 sm:p-5 relative overflow-hidden">
         <div class="flex items-center justify-between">
           <p class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">Total Group Expense</p>
           <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
@@ -279,7 +567,7 @@
       </div>
 
       <!-- Average Per Person -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm relative overflow-hidden">
+      <div class="card-3d rounded-3xl p-4 sm:p-5 relative overflow-hidden">
         <div class="flex items-center justify-between">
           <p class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">Average / Person</p>
           <div class="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center">
@@ -293,7 +581,7 @@
       </div>
 
       <!-- Active Group Members -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm relative overflow-hidden">
+      <div class="card-3d rounded-3xl p-4 sm:p-5 relative overflow-hidden">
         <div class="flex items-center justify-between">
           <p class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">Group Members</p>
           <div class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -308,7 +596,7 @@
       </div>
 
       <!-- Direct Pair Settlements -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm relative overflow-hidden">
+      <div class="card-3d rounded-3xl p-4 sm:p-5 relative overflow-hidden">
         <div class="flex items-center justify-between">
           <p class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">Direct Pair Debts</p>
           <div class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
@@ -332,7 +620,7 @@
       <section class="lg:col-span-4 space-y-6">
 
         <!-- MEMBER MANAGEMENT CARD (WITH UPI IDS) -->
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+        <div class="card-3d rounded-3xl p-5">
           <div class="flex items-center justify-between mb-3">
             <div>
               <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -363,7 +651,7 @@
         </div>
 
         <!-- INDIVIDUAL NET BALANCES CARD -->
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+        <div class="card-3d rounded-3xl p-5">
           <div class="flex items-center justify-between mb-2">
             <div>
               <h2 class="text-base font-bold text-slate-900 dark:text-white">Individual Balances</h2>
@@ -381,7 +669,7 @@
         </div>
 
         <!-- RECENT GROUPS & SWITCHER -->
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+        <div class="card-3d rounded-3xl p-5">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Saved Groups on this Device</h3>
           <div id="recentGroupsList" class="space-y-1.5">
             <!-- Rendered dynamically -->
@@ -394,7 +682,7 @@
       <section class="lg:col-span-8 space-y-6">
 
         <!-- DIRECT PAIR-TO-PAIR SETTLEMENT SECTION (WHO OWES WHOM WITH UPI PAY) -->
-        <div class="bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-900 rounded-3xl p-5 sm:p-6 text-white shadow-xl border border-indigo-800/60 relative overflow-hidden">
+        <div class="bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-900 rounded-3xl p-5 sm:p-6 text-white card-3d-hero relative overflow-hidden">
           <div class="relative z-10">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
               <div>
@@ -428,7 +716,7 @@
         </div>
 
         <!-- EXPENSES HISTORY & MANAGEMENT -->
-        <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+        <div class="card-3d rounded-3xl p-5">
           
           <!-- History Header & Controls -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
@@ -462,7 +750,7 @@
               </select>
 
               <!-- New Expense Button -->
-              <button onclick="openExpenseModal()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+              <button onclick="openExpenseModal()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-500 hover:to-indigo-700 text-white btn-3d-primary">
                 + Add Expense
               </button>
             </div>
@@ -483,7 +771,7 @@
     <div id="tabContentAnalytics" class="hidden space-y-6">
       
       <!-- Analytics Summary Banner -->
-      <div class="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 rounded-3xl p-5 sm:p-6 text-white shadow-xl">
+      <div class="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 rounded-3xl p-5 sm:p-6 text-white card-3d-hero">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/20 text-white uppercase tracking-wider">Visual Intelligence</span>
@@ -523,7 +811,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         <!-- Doughnut Chart: Category Distribution (5 cols on lg) -->
-        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+        <div class="lg:col-span-5 card-3d rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-4">
               <div>
@@ -545,7 +833,7 @@
         </div>
 
         <!-- Bar Chart: Spend by Member (7 cols on lg) -->
-        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+        <div class="lg:col-span-7 card-3d rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-4">
               <div>
@@ -572,13 +860,13 @@
     <!-- TAB 3: RECURRING EXPENSES & SUBSCRIPTIONS VIEW -->
     <div id="tabContentRecurring" class="hidden space-y-6">
       
-      <div class="bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 rounded-3xl p-5 sm:p-6 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 rounded-3xl p-5 sm:p-6 text-white card-3d-hero flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/20 text-white uppercase tracking-wider">Automated Dues</span>
           <h2 class="text-xl sm:text-2xl font-extrabold mt-2">Recurring Bills & Subscriptions</h2>
           <p class="text-xs sm:text-sm text-teal-100 mt-1">Manage shared monthly bills (Room Rent, Wi-Fi, Maid, Netflix) with 1-click posting for current cycle dues.</p>
         </div>
-        <button onclick="openAddRecurringModal()" class="px-4 py-2.5 bg-white text-teal-800 hover:bg-teal-50 font-bold text-xs sm:text-sm rounded-xl shadow-lg transition self-start sm:self-auto flex items-center gap-1.5 shrink-0">
+        <button onclick="openAddRecurringModal()" class="px-4 py-2.5 bg-white text-teal-800 hover:bg-teal-50 font-bold text-xs sm:text-sm rounded-xl btn-3d self-start sm:self-auto flex items-center gap-1.5 shrink-0">
           <span>+ Add Recurring Bill</span>
         </button>
       </div>
@@ -591,30 +879,28 @@
     </div>
 
   </main>
+  </div><!-- /#appDashboardShell -->
 
 
-  <!-- AUTHENTICATION / LANDING MODAL (GOOGLE & EMAIL/PASSWORD & DEMO) -->
-  <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-md hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200 max-h-[95vh] overflow-y-auto">
+  <!-- MANDATORY AUTHENTICATION GATE MODAL (NO CLOSE / NO BYPASS) -->
+  <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 auth-backdrop-3d transition-opacity duration-200">
+    <div class="card-3d-modal rounded-3xl max-w-md w-full p-6 sm:p-7 transform transition-transform duration-200 max-h-[95vh] overflow-y-auto">
       
-      <!-- Modal Header -->
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+      <!-- Modal Header (No close X button — sign-in is mandatory) -->
+      <div class="flex items-center justify-between pb-4 border-b border-slate-200/70 dark:border-slate-700/60">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white font-extrabold flex items-center justify-center text-xl shadow-md shadow-indigo-500/30">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 text-white font-extrabold flex items-center justify-center text-xl icon-3d shrink-0">
             🔐
           </div>
           <div>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white" id="authModalTitle">Welcome to FairShare</h3>
-            <p class="text-xs text-slate-500">Sign in to manage and view private group expenses</p>
+            <h3 class="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight" id="authModalTitle">Welcome to FairShare</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Sign in to access your private group expenses</p>
           </div>
         </div>
-        <button onclick="closeAuthModal()" class="p-1 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
       </div>
 
-      <!-- Inline Error Alert Box (Clean user feedback for domain/credential/popup issues) -->
-      <div id="authModalErrorBox" class="hidden my-3 p-3.5 rounded-2xl text-xs bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-900/80 text-rose-800 dark:text-rose-200">
+      <!-- Inline Error Alert Box (Clean user feedback for credential/popup issues) -->
+      <div id="authModalErrorBox" class="hidden my-3 p-3.5 rounded-2xl text-xs bg-rose-50/95 dark:bg-rose-950/75 border border-rose-200 dark:border-rose-900/80 text-rose-800 dark:text-rose-200 shadow-sm">
         <div class="flex items-start gap-2">
           <span class="text-base leading-none">⚠️</span>
           <div class="flex-1">
@@ -624,46 +910,38 @@
           <button type="button" onclick="hideAuthModalError()" class="text-rose-400 hover:text-rose-700 p-0.5 font-bold">✕</button>
         </div>
 
-        <!-- Inline Prompt to Enter / Paste Firebase Keys (auth/configuration-not-found) -->
+        <!-- Optional Session Config Prompt (only shown if sign-in reports missing configuration) -->
         <div id="authConfigPromptBox" class="hidden mt-3 pt-3 border-t border-rose-200/80 dark:border-rose-900/80 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-slate-800 dark:text-slate-200 text-[11px]">🔧 Enter or Paste Firebase Keys:</span>
+            <span class="font-bold text-slate-800 dark:text-slate-200 text-[11px]">Connect Account Service:</span>
             <button type="button" onclick="pasteFirebaseConfigFromClipboard()" class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-              📋 Paste from Clipboard
+              Paste Config
             </button>
           </div>
-          <p class="text-[10px] text-slate-600 dark:text-slate-400 leading-normal">
-            Paste your Firebase web config JSON or object below (from Firebase Console &gt; Project Settings &gt; General &gt; Your apps):
-          </p>
           <textarea id="authConfigPasteInput" rows="3" placeholder='{ "apiKey": "...", "projectId": "...", "authDomain": "..." }' class="w-full text-[10px] font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="applyCustomFirebaseConfig()" class="flex-1 py-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold rounded-xl text-[11px] transition shadow-sm">
-              💾 Save Keys & Retry
-            </button>
-            <button type="button" onclick="continueAsGuest()" class="flex-1 py-1.5 px-3 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 font-bold rounded-xl text-[11px] transition border border-slate-300 dark:border-slate-700">
-              👤 Continue as Guest
-            </button>
-          </div>
+          <button type="button" onclick="applyCustomFirebaseConfig()" class="w-full py-2 px-3 bg-gradient-to-b from-indigo-500 to-indigo-600 text-white font-bold rounded-xl text-[11px] btn-3d-primary">
+            Save &amp; Retry Sign In
+          </button>
         </div>
       </div>
 
       <!-- Auth Method Selector Tabs -->
-      <div class="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl my-4 text-xs font-semibold">
-        <button type="button" onclick="switchAuthTab('google')" id="authTabGoogleBtn" class="flex-1 py-2 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-bold shadow-sm transition">
+      <div class="flex items-center gap-1.5 p-1.5 bg-slate-200/60 dark:bg-slate-800/80 rounded-2xl my-4 text-xs font-semibold calc-screen-3d">
+        <button type="button" onclick="switchAuthTab('google')" id="authTabGoogleBtn" class="flex-1 py-2 rounded-xl bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-bold btn-3d">
           Google Login
         </button>
-        <button type="button" onclick="switchAuthTab('email')" id="authTabEmailBtn" class="flex-1 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
-          Email & Password
+        <button type="button" onclick="switchAuthTab('email')" id="authTabEmailBtn" class="flex-1 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+          Email &amp; Password
         </button>
       </div>
 
       <!-- Tab 1: Google Sign In -->
       <div id="authGoogleTabContent" class="space-y-4">
-        <p class="text-xs text-slate-600 dark:text-slate-400">
-          Fast and secure authentication using your Google account via Firebase Auth.
+        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+          Sign in quickly and securely using your Google account.
         </p>
 
-        <button type="button" id="googleSignInBtn" onclick="handleGoogleSignIn()" class="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl border border-slate-300 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm shadow-sm transition hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-98">
+        <button type="button" id="googleSignInBtn" onclick="handleGoogleSignIn()" class="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-2xl border border-slate-200/90 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 bg-gradient-to-b from-white to-slate-50 dark:from-slate-700/80 dark:to-slate-800 text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm btn-3d">
           <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
             <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -698,55 +976,14 @@
           <input type="password" id="authPasswordInput" required minlength="8" autocomplete="current-password" placeholder="••••••••" class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
 
-        <button type="submit" id="authEmailSubmitBtn" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-indigo-600/30 transition">
+        <button type="submit" id="authEmailSubmitBtn" class="w-full py-2.5 px-4 bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-500 hover:to-indigo-700 text-white font-bold text-xs sm:text-sm rounded-2xl btn-3d-primary">
           Sign In with Email
         </button>
       </form>
 
-      <!-- Continue as Guest Option (Bypass for Offline / Instant Preview) -->
-      <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-        <button type="button" onclick="continueAsGuest()" class="w-full py-2.5 px-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50/50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs transition flex items-center justify-center gap-2">
-          <span>👤</span>
-          <span>Continue as Guest (Preview Offline)</span>
-        </button>
-      </div>
-
-      <!-- Instant Quick Test / Demo Accounts -->
-      <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
-        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">⚡ Quick 1-Click Demo Profiles:</span>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="loginAsDemoUser('Rahul Sharma', 'rahul@fairshare.app', 'rahul@okhdfcbank')" class="p-2 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-left border border-slate-200 dark:border-slate-700 transition">
-            <span class="text-xs font-bold text-slate-900 dark:text-white block truncate">Rahul</span>
-            <span class="text-[9px] text-slate-400 block truncate">rahul@upi</span>
-          </button>
-          <button type="button" onclick="loginAsDemoUser('Amit Verma', 'amit@fairshare.app', 'amit@okaxis')" class="p-2 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-left border border-slate-200 dark:border-slate-700 transition">
-            <span class="text-xs font-bold text-slate-900 dark:text-white block truncate">Amit</span>
-            <span class="text-[9px] text-slate-400 block truncate">amit@okaxis</span>
-          </button>
-          <button type="button" onclick="loginAsDemoUser('Pooja Patel', 'pooja@fairshare.app', 'pooja@paytm')" class="p-2 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-left border border-slate-200 dark:border-slate-700 transition">
-            <span class="text-xs font-bold text-slate-900 dark:text-white block truncate">Pooja</span>
-            <span class="text-[9px] text-slate-400 block truncate">pooja@paytm</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Developer Console / Firebase Setup Helper Info -->
-      <div class="mt-4 text-[11px] text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-800">
-        <details>
-          <summary class="cursor-pointer font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 select-none">
-            <span>⚙️ Firebase Setup Help for Developers</span>
-          </summary>
-          <div class="mt-2 space-y-1 text-slate-600 dark:text-slate-400 pl-1 text-[11px] leading-relaxed">
-            <p>1. In <a href="https://console.firebase.google.com" target="_blank" class="underline text-indigo-500 font-semibold">Firebase Console</a> &gt; <strong>Authentication</strong> &gt; <strong>Sign-in method</strong>, enable <strong>Google</strong> and <strong>Email/Password</strong>.</p>
-            <p>2. In <strong>Authentication</strong> &gt; <strong>Settings</strong> &gt; <strong>Authorized domains</strong>, ensure these domains are listed:</p>
-            <ul class="list-disc list-inside font-mono text-[10px] text-slate-700 dark:text-slate-300 py-1 bg-slate-100 dark:bg-slate-900 px-2 rounded-lg">
-              <li>pr8848276-arch.github.io</li>
-              <li>localhost</li>
-              <li>127.0.0.1</li>
-            </ul>
-          </div>
-        </details>
-      </div>
+      <p class="mt-5 pt-3 border-t border-slate-200/70 dark:border-slate-800 text-center text-[11px] text-slate-400 dark:text-slate-500">
+        Protected workspace &bull; Sign in required to continue
+      </p>
 
     </div>
   </div>
@@ -754,7 +991,7 @@
 
   <!-- AI RECEIPT & BILL SCANNER MODAL (CAMERA / UPLOAD OCR) -->
   <div id="receiptScannerModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-md hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200 max-h-[92vh] overflow-y-auto">
+    <div class="card-3d-modal rounded-3xl max-w-lg w-full p-6 transform scale-95 transition-transform duration-200 max-h-[92vh] overflow-y-auto">
       
       <!-- Modal Header -->
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -838,7 +1075,7 @@
 
   <!-- DIRECT UPI PAYMENT MODAL (INDIA UPI DEEP LINKS & QR CODE) -->
   <div id="upiPaymentModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-md hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200 text-center">
+    <div class="card-3d-modal rounded-3xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-200 text-center">
       
       <!-- Modal Header -->
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 text-left">
@@ -889,7 +1126,7 @@
 
   <!-- SET MEMBER UPI ID MODAL -->
   <div id="setUpiModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200">
+    <div class="card-3d-modal rounded-3xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-200">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <h3 class="text-base font-bold text-slate-900 dark:text-white" id="setUpiModalTitle">Set Member UPI ID</h3>
         <button onclick="closeSetUpiModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
@@ -1111,7 +1348,7 @@
 
   <!-- ADD RECURRING BILL MODAL -->
   <div id="addRecurringModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200">
+    <div class="card-3d-modal rounded-3xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-200">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <h3 class="text-base font-bold text-slate-900 dark:text-white">New Recurring Bill</h3>
         <button onclick="closeAddRecurringModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600">
@@ -1164,7 +1401,7 @@
 
   <!-- USER IDENTITY MODAL ("WHO ARE YOU?") -->
   <div id="userIdentifyModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200">
+    <div class="card-3d-modal rounded-3xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-200">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl shadow-sm">
@@ -1191,7 +1428,7 @@
 
   <!-- INDIVIDUAL SETTLEMENT MODAL ("SETTLE MY SHARE") -->
   <div id="settleShareModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200 max-h-[90vh] overflow-y-auto">
+    <div class="card-3d-modal rounded-3xl max-w-lg w-full p-6 transform scale-95 transition-transform duration-200 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <div class="flex items-center gap-2.5">
           <span class="text-xl">🤝</span>
@@ -1212,7 +1449,7 @@
 
   <!-- EDIT / RENAME MEMBER MODAL -->
   <div id="renameMemberModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200">
+    <div class="card-3d-modal rounded-3xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-200">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <h3 class="text-base font-bold text-slate-900 dark:text-white">Rename Member</h3>
         <button onclick="closeRenameMemberModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600">
@@ -1235,7 +1472,7 @@
 
   <!-- SHARE GROUP & ROOM CODE MODAL -->
   <div id="shareModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200 text-center">
+    <div class="card-3d-modal rounded-3xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-200 text-center">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 text-left">
         <div>
           <h3 class="text-base font-bold text-slate-900 dark:text-white">Share Group Room</h3>
@@ -1261,7 +1498,7 @@
 
   <!-- SWITCH OR CREATE GROUP MODAL -->
   <div id="groupSwitchModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200">
+    <div class="card-3d-modal rounded-3xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-200">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <h3 class="text-base font-bold text-slate-900 dark:text-white">Switch or New Group</h3>
         <button onclick="closeGroupSwitchModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600">
@@ -1295,7 +1532,7 @@
 
   <!-- FIREBASE CLOUD STORAGE CONFIG MODAL -->
   <div id="cloudModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform scale-95 transition-transform duration-200 max-h-[90vh] overflow-y-auto">
+    <div class="card-3d-modal rounded-3xl max-w-md w-full p-6 transform scale-95 transition-transform duration-200 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <h3 class="text-base font-bold text-slate-900 dark:text-white">Firebase Cloud Settings</h3>
         <button onclick="closeCloudModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600">
@@ -1331,11 +1568,11 @@
     </div>
   </div>
 
-  <!-- DOCKED FLOATING BOTTOM QUICK CALCULATOR WIDGET (RULE PRESERVED INTACT) -->
-  <div id="calculatorWidget" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 select-none">
+  <!-- DOCKED FLOATING BOTTOM QUICK CALCULATOR WIDGET (RULE PRESERVED INTACT, LOCKED UNTIL AUTH) -->
+  <div id="calculatorWidget" class="hidden fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 select-none">
     
     <!-- Expanded Calculator Drawer / Panel -->
-    <div id="calcExpandedPanel" class="hidden mb-3 bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-2xl w-80 sm:w-88 transform transition-all duration-200 origin-bottom-right scale-95 opacity-0 pointer-events-none">
+    <div id="calcExpandedPanel" class="hidden mb-3 card-3d-modal rounded-3xl p-4 sm:p-5 w-80 sm:w-88 transform transition-all duration-200 origin-bottom-right scale-95 opacity-0 pointer-events-none">
       
       <!-- Top Title & Controls -->
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -1352,7 +1589,7 @@
       </div>
 
       <!-- Calculator Display Screen -->
-      <div class="my-3 p-3 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-700 text-right">
+      <div class="my-3 p-3 bg-slate-100/90 dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700 text-right calc-screen-3d">
         <div id="calcExpressionDisplay" class="text-xs font-mono text-slate-400 h-4 truncate">0</div>
         <div class="flex items-baseline justify-end gap-1 mt-1">
           <span id="calcDisplayPrefix" class="text-xs text-indigo-600 dark:text-indigo-400 font-bold">₹</span>
@@ -1370,43 +1607,43 @@
       </div>
 
       <!-- Insert into Amount Button (RULE PRESERVED) -->
-      <button type="button" onclick="insertCalcResultIntoAmount()" class="w-full mb-3 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-1.5">
+      <button type="button" onclick="insertCalcResultIntoAmount()" class="w-full mb-3 py-2.5 px-3 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-500 hover:to-emerald-700 text-white font-bold text-xs btn-3d-emerald flex items-center justify-center gap-1.5">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
         <span>Insert into Expense Amount</span>
       </button>
 
-      <!-- Calculator Keypad (4x5 Grid) -->
-      <div class="grid grid-cols-4 gap-1.5 text-xs font-bold">
-        <button type="button" onclick="calcClear()" class="p-2.5 rounded-xl bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 hover:bg-rose-100">C</button>
-        <button type="button" onclick="calcBackspace()" class="p-2.5 rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200">⌫</button>
-        <button type="button" onclick="calcOperator('%')" class="p-2.5 rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200">%</button>
-        <button type="button" onclick="calcOperator('/')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100">÷</button>
+      <!-- Calculator Keypad (4x5 3D Tactile Grid) -->
+      <div class="grid grid-cols-4 gap-2 text-xs font-bold">
+        <button type="button" onclick="calcClear()" class="p-2.5 rounded-xl bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 hover:bg-rose-100 calc-key-3d">C</button>
+        <button type="button" onclick="calcBackspace()" class="p-2.5 rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 calc-key-3d">⌫</button>
+        <button type="button" onclick="calcOperator('%')" class="p-2.5 rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 calc-key-3d">%</button>
+        <button type="button" onclick="calcOperator('/')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 hover:bg-indigo-100 calc-key-3d">÷</button>
 
-        <button type="button" onclick="calcNumber('7')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">7</button>
-        <button type="button" onclick="calcNumber('8')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">8</button>
-        <button type="button" onclick="calcNumber('9')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">9</button>
-        <button type="button" onclick="calcOperator('*')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100">×</button>
+        <button type="button" onclick="calcNumber('7')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">7</button>
+        <button type="button" onclick="calcNumber('8')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">8</button>
+        <button type="button" onclick="calcNumber('9')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">9</button>
+        <button type="button" onclick="calcOperator('*')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 hover:bg-indigo-100 calc-key-3d">×</button>
 
-        <button type="button" onclick="calcNumber('4')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">4</button>
-        <button type="button" onclick="calcNumber('5')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">5</button>
-        <button type="button" onclick="calcNumber('6')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">6</button>
-        <button type="button" onclick="calcOperator('-')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100">−</button>
+        <button type="button" onclick="calcNumber('4')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">4</button>
+        <button type="button" onclick="calcNumber('5')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">5</button>
+        <button type="button" onclick="calcNumber('6')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">6</button>
+        <button type="button" onclick="calcOperator('-')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 hover:bg-indigo-100 calc-key-3d">−</button>
 
-        <button type="button" onclick="calcNumber('1')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">1</button>
-        <button type="button" onclick="calcNumber('2')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">2</button>
-        <button type="button" onclick="calcNumber('3')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">3</button>
-        <button type="button" onclick="calcOperator('+')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 hover:bg-indigo-100">+</button>
+        <button type="button" onclick="calcNumber('1')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">1</button>
+        <button type="button" onclick="calcNumber('2')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">2</button>
+        <button type="button" onclick="calcNumber('3')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">3</button>
+        <button type="button" onclick="calcOperator('+')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 hover:bg-indigo-100 calc-key-3d">+</button>
 
-        <button type="button" onclick="calcNumber('0')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">0</button>
-        <button type="button" onclick="calcNumber('00')" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">00</button>
-        <button type="button" onclick="calcDecimal()" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-200">.</button>
-        <button type="button" onclick="calcEquals()" class="p-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">=</button>
+        <button type="button" onclick="calcNumber('0')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">0</button>
+        <button type="button" onclick="calcNumber('00')" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">00</button>
+        <button type="button" onclick="calcDecimal()" class="p-2.5 rounded-xl bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-50 calc-key-3d">.</button>
+        <button type="button" onclick="calcEquals()" class="p-2.5 rounded-xl bg-gradient-to-b from-indigo-500 to-indigo-600 text-white hover:from-indigo-500 hover:to-indigo-700 btn-3d-primary">=</button>
       </div>
 
     </div>
 
     <!-- Collapsed Bottom Floating Pill / Button -->
-    <button type="button" onclick="toggleCalculator()" class="flex items-center gap-2.5 px-4 py-3 rounded-full bg-slate-900/90 dark:bg-indigo-600/95 hover:bg-indigo-600 text-white shadow-2xl backdrop-blur-md border border-slate-700/80 dark:border-indigo-500/50 transition-all transform hover:scale-105 active:scale-95 group">
+    <button type="button" onclick="toggleCalculator()" class="flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-b from-slate-800 to-slate-950 dark:from-indigo-500 dark:to-indigo-700 text-white btn-3d-primary border border-white/15 group">
       <span class="text-base sm:text-lg">🧮</span>
       <div class="text-left pr-1">
         <span class="text-[10px] text-slate-300 dark:text-indigo-200 block font-semibold leading-none">Bill Calc</span>
@@ -1519,21 +1756,74 @@
     }
 
     function getCurrentFirebaseConfig() {
-      // Strictly prefer server-provided runtime config from environment variables
+      // 1. Optional local gitignored config.js (window.FAIRSHARE_FIREBASE_CONFIG)
+      if (window.FAIRSHARE_FIREBASE_CONFIG && typeof window.FAIRSHARE_FIREBASE_CONFIG === 'object') {
+        const localCfg = window.FAIRSHARE_FIREBASE_CONFIG;
+        if (localCfg.apiKey && localCfg.projectId && !String(localCfg.apiKey).startsWith('YOUR_')) {
+          return localCfg;
+        }
+      }
+      // 2. Server-provided runtime config from environment variables (GET /api/config)
       if (serverConfig.firebaseEnabled && serverConfig.firebase && serverConfig.firebase.apiKey && serverConfig.firebase.projectId) {
         return serverConfig.firebase;
       }
-      // Optional user-entered project identifier override (session-only, not hardcoded in bundle)
-      const savedConfigStr = sessionStorage.getItem(FB_CONFIG_KEY);
-      if (savedConfigStr) {
+      // 3. User-provided runtime config stored in this browser (sessionStorage or localStorage)
+      for (const store of [sessionStorage, localStorage]) {
         try {
-          const parsed = JSON.parse(savedConfigStr);
-          if (parsed && !parsed.disabled && parsed.apiKey && parsed.projectId) {
-            return parsed;
+          const savedConfigStr = store.getItem(FB_CONFIG_KEY);
+          if (savedConfigStr) {
+            const parsed = JSON.parse(savedConfigStr);
+            if (parsed && !parsed.disabled && parsed.apiKey && parsed.projectId) {
+              return parsed;
+            }
           }
         } catch (e) {}
       }
       return null;
+    }
+
+    // Dynamic loader fallback in case CDN script order was delayed or blocked temporarily
+    function _loadScriptAsync(src) {
+      return new Promise((resolve, reject) => {
+        const existing = document.querySelector(`script[src="${src}"]`);
+        if (existing) {
+          if (existing.dataset.loaded === 'true') return resolve();
+          existing.addEventListener('load', () => resolve(), { once: true });
+          existing.addEventListener('error', () => reject(new Error('Failed to load ' + src)), { once: true });
+          // Resolve shortly if the browser already finished executing the tag
+          setTimeout(() => resolve(), 350);
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = false;
+        s.onload = () => { s.dataset.loaded = 'true'; resolve(); };
+        s.onerror = () => reject(new Error('Failed to load ' + src));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ensureFirebaseSdkLoaded() {
+      if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+        return { ok: true, reason: 'loaded' };
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return { ok: false, reason: 'offline' };
+      }
+      try {
+        await _loadScriptAsync('https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js');
+        await _loadScriptAsync('https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js');
+        await _loadScriptAsync('https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js');
+      } catch (err) {
+        console.error('[Firebase SDK] Dynamic load failed:', err);
+      }
+      if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+        return { ok: true, reason: 'loaded' };
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return { ok: false, reason: 'offline' };
+      }
+      return { ok: false, reason: 'sdk-missing' };
     }
 
     // Safe recursive-descent arithmetic parser (replaces dynamic Function()/eval)
@@ -1802,19 +2092,11 @@
           if (typeof parsed.darkMode === 'boolean') appState.darkMode = parsed.darkMode;
         }
 
-        // Restore auth user session
-        const savedAuth = localStorage.getItem(AUTH_USER_KEY);
-        if (savedAuth) {
-          appState.authUser = JSON.parse(savedAuth);
-        }
+        // Clear any legacy guest bypass state so dashboard remains strictly locked behind authentication
+        appState.isGuest = false;
+        try { sessionStorage.removeItem('fairshare_is_guest'); } catch (e) {}
 
-        // Restore guest mode flag
-        try {
-          if (sessionStorage.getItem('fairshare_is_guest') === 'true') {
-            appState.isGuest = true;
-          }
-        } catch (e) {}
-
+        // Do NOT unlock dashboard from cached localStorage alone; wait for onAuthStateChanged or /api/auth/me
         const savedUser = localStorage.getItem('fairshare_user_' + appState.currentGroupId);
         if (savedUser) appState.currentUser = savedUser;
       } catch (e) {
@@ -1917,21 +2199,50 @@
       }
     }
 
-    // --- FEATURE 1: ROBUST FIREBASE AUTHENTICATION (GOOGLE & EMAIL/PASSWORD & GUEST) ---
+    // --- MANDATORY AUTHENTICATION GATE (GOOGLE & EMAIL/PASSWORD ONLY) ---
+    function isUserAuthenticated() {
+      return Boolean(appState.authUser && !appState.authUser.isGuest && appState.authUser.uid);
+    }
+
+    function unlockDashboard() {
+      const shell = document.getElementById('appDashboardShell');
+      const calc = document.getElementById('calculatorWidget');
+      if (shell) shell.classList.remove('hidden');
+      if (calc) calc.classList.remove('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function lockDashboard() {
+      const shell = document.getElementById('appDashboardShell');
+      const calc = document.getElementById('calculatorWidget');
+      if (shell) shell.classList.add('hidden');
+      if (calc) calc.classList.add('hidden');
+      if (typeof toggleCalculator === 'function') toggleCalculator(false);
+      document.body.classList.add('overflow-hidden');
+      openAuthModal();
+    }
+
     function openAuthModal() {
       hideAuthModalError();
       const modal = document.getElementById('authModal');
+      if (!modal) return;
       modal.classList.remove('hidden');
       requestAnimationFrame(() => {
         modal.classList.remove('opacity-0');
-        modal.firstElementChild.classList.remove('scale-95');
+        if (modal.firstElementChild) modal.firstElementChild.classList.remove('scale-95');
       });
     }
 
     function closeAuthModal() {
+      // Mandatory login: NEVER allow closing auth modal unless user is genuinely signed in
+      if (!isUserAuthenticated()) {
+        openAuthModal();
+        return;
+      }
       const modal = document.getElementById('authModal');
+      if (!modal) return;
       modal.classList.add('opacity-0');
-      modal.firstElementChild.classList.add('scale-95');
+      if (modal.firstElementChild) modal.firstElementChild.classList.add('scale-95');
       setTimeout(() => modal.classList.add('hidden'), 200);
     }
 
@@ -1985,7 +2296,7 @@
       }
     }
 
-    function applyCustomFirebaseConfig() {
+    async function applyCustomFirebaseConfig() {
       const input = (document.getElementById('authConfigPasteInput').value || '').trim();
       if (!input) {
         showToast('Please paste or enter your Firebase configuration', 'warning');
@@ -2000,12 +2311,16 @@
           const apiKeyMatch = input.match(/apiKey\s*:\s*["']([^"']+)["']/);
           const projectIdMatch = input.match(/projectId\s*:\s*["']([^"']+)["']/);
           const authDomainMatch = input.match(/authDomain\s*:\s*["']([^"']+)["']/);
+          const storageBucketMatch = input.match(/storageBucket\s*:\s*["']([^"']+)["']/);
+          const messagingSenderIdMatch = input.match(/messagingSenderId\s*:\s*["']([^"']+)["']/);
           const appIdMatch = input.match(/appId\s*:\s*["']([^"']+)["']/);
           if (apiKeyMatch && projectIdMatch) {
             parsedConfig = {
               apiKey: apiKeyMatch[1],
               projectId: projectIdMatch[1],
               authDomain: authDomainMatch ? authDomainMatch[1] : `${projectIdMatch[1]}.firebaseapp.com`,
+              ...(storageBucketMatch ? { storageBucket: storageBucketMatch[1] } : {}),
+              ...(messagingSenderIdMatch ? { messagingSenderId: messagingSenderIdMatch[1] } : {}),
               appId: appIdMatch ? appIdMatch[1] : ''
             };
           }
@@ -2019,46 +2334,37 @@
 
       const fullConfig = {
         ...parsedConfig,
+        authDomain: parsedConfig.authDomain || `${parsedConfig.projectId}.firebaseapp.com`,
         disabled: false
       };
 
-      // Keep custom config in sessionStorage only — never persist keys globally across sessions
-      sessionStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fullConfig));
-      showToast('Firebase configuration loaded for this session! Reinitializing...', 'success');
-      reinitFirebaseWithConfig(fullConfig);
+      // Save strictly on the user's device (localStorage) — never committed to GitHub
+      try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fullConfig)); } catch (e) {}
+      try { sessionStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fullConfig)); } catch (e) {}
+      showToast('Account service connected! You can sign in now.', 'success');
+      await reinitFirebaseWithConfig(fullConfig);
       hideAuthModalError();
     }
 
-    function reinitFirebaseWithConfig(config) {
+    async function reinitFirebaseWithConfig(config) {
       try {
-        if (typeof firebase !== 'undefined') {
-          if (firebase.apps && firebase.apps.length) {
-            firebase.app().delete().then(() => {
-              firebase.initializeApp(config);
-              firebaseDb = firebase.firestore();
-              firebaseAuth = null;
-              authObserverAttached = false;
-              getFirebaseAuth();
-              isCloudOnline = true;
-              setCloudStatusUI(true, 'Firestore Connected');
-              listenToActiveGroupInCloud();
-            }).catch(e => {
-              console.warn('[Firebase] App reinit notice:', e);
-              location.reload();
-            });
-          } else {
-            firebase.initializeApp(config);
-            firebaseDb = firebase.firestore();
-            firebaseAuth = null;
-            authObserverAttached = false;
-            getFirebaseAuth();
-            isCloudOnline = true;
-            setCloudStatusUI(true, 'Firestore Connected');
-            listenToActiveGroupInCloud();
-          }
+        const sdk = await ensureFirebaseSdkLoaded();
+        if (!sdk.ok) return null;
+        if (firebase.apps && firebase.apps.length) {
+          await firebase.app().delete();
         }
+        firebase.initializeApp(config);
+        firebaseDb = typeof firebase.firestore === 'function' ? firebase.firestore() : null;
+        firebaseAuth = null;
+        authObserverAttached = false;
+        const auth = getFirebaseAuth();
+        isCloudOnline = Boolean(firebaseDb);
+        setCloudStatusUI(isCloudOnline, isCloudOnline ? 'Firestore Connected' : 'Local Sync');
+        listenToActiveGroupInCloud();
+        return auth;
       } catch (err) {
         console.error('[Firebase] Reinit error:', err);
+        return null;
       }
     }
 
@@ -2073,13 +2379,13 @@
       if (tab === 'google') {
         googleTab.classList.remove('hidden');
         emailTab.classList.add('hidden');
-        gBtn.className = 'flex-1 py-2 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-bold shadow-sm transition';
-        eBtn.className = 'flex-1 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+        gBtn.className = 'flex-1 py-2 rounded-xl bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-bold btn-3d';
+        eBtn.className = 'flex-1 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
       } else {
         emailTab.classList.remove('hidden');
         googleTab.classList.add('hidden');
-        eBtn.className = 'flex-1 py-2 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-bold shadow-sm transition';
-        gBtn.className = 'flex-1 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+        eBtn.className = 'flex-1 py-2 rounded-xl bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-bold btn-3d';
+        gBtn.className = 'flex-1 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
       }
     }
 
@@ -2145,6 +2451,7 @@
           };
           appState.isGuest = false;
           saveLocalStateOnly();
+          unlockDashboard();
           renderAuthNav();
           closeAuthModal();
 
@@ -2167,33 +2474,67 @@
           commitStateChanges(`Auth sync: ${appState.currentUser}`);
           renderApp();
         } else {
-          if (!appState.isGuest && !appState.currentUser) {
+          // Keep dashboard strictly locked whenever signed out
+          if (!appState.authUser || appState.authUser.authSource !== 'argon2id-server') {
             appState.authUser = null;
             renderAuthNav();
+            lockDashboard();
           }
         }
       });
     }
 
-    // Google Sign-In with robust error handling and domain diagnostic
+    // Google Sign-In with accurate SDK/offline vs missing-config detection
     async function handleGoogleSignIn() {
       hideAuthModalError();
-      const auth = getFirebaseAuth();
-      if (!auth) {
-        const errorMsg = 'Firebase Auth SDK is not available or offline. Please check your internet connection.';
-        console.error('[Firebase Auth Error]', errorMsg);
-        showToast(errorMsg, 'error');
-        showAuthModalError('Auth SDK Offline', errorMsg);
-        return;
-      }
-
       const btn = document.getElementById('googleSignInBtn');
       const btnText = document.getElementById('googleSignInBtnText');
       const originalText = btnText ? btnText.textContent : 'Continue with Google';
 
       try {
-        if (btnText) btnText.textContent = 'Connecting to Google...';
+        if (btnText) btnText.textContent = 'Preparing Google Sign-In...';
         if (btn) btn.disabled = true;
+
+        // 1. Ensure runtime config check completed (in case user clicked before DOMContentLoaded finished)
+        if (!serverConfig.loaded) {
+          await loadServerRuntimeConfig();
+        }
+
+        // 2. Ensure Firebase SDK scripts are loaded (only report offline if genuinely offline or CDN failed)
+        const sdk = await ensureFirebaseSdkLoaded();
+        if (!sdk.ok) {
+          if (sdk.reason === 'offline') {
+            const msg = 'No internet connection detected. Please reconnect and try again.';
+            showToast(msg, 'error');
+            showAuthModalError('You Are Offline', msg);
+          } else {
+            const msg = 'Google sign-in scripts could not be loaded. Check if a browser extension or firewall is blocking gstatic.com.';
+            showToast(msg, 'error');
+            showAuthModalError('Sign-In Scripts Unavailable', msg);
+          }
+          return;
+        }
+
+        // 3. Verify runtime Firebase config exists before calling firebase.auth()
+        const cfg = getCurrentFirebaseConfig();
+        if (!cfg && !(firebase.apps && firebase.apps.length)) {
+          const msg = 'Google sign-in needs your Firebase project config in this browser (saved locally, never uploaded to GitHub). Paste it below to connect.';
+          showToast('Connect your Firebase config below to sign in.', 'warning');
+          showAuthModalError('Account Service Not Connected', msg);
+          showAuthConfigPrompt();
+          return;
+        }
+
+        const auth = getFirebaseAuth();
+        if (!auth) {
+          const msg = 'Unable to initialize Google sign-in with the current configuration. Please verify your config below.';
+          showToast(msg, 'error');
+          showAuthModalError('Initialization Failed', msg);
+          showAuthConfigPrompt();
+          return;
+        }
+
+        if (btnText) btnText.textContent = 'Connecting to Google...';
 
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
@@ -2203,7 +2544,7 @@
 
         console.log('[Firebase Auth] Google sign-in successful for:', result.user.email);
         showToast(`Welcome back, ${result.user.displayName || result.user.email}!`, 'success');
-        // onAuthStateChanged will handle UI switch & close modal
+        // onAuthStateChanged will handle unlockDashboard() & closeAuthModal()
       } catch (err) {
         console.error('[Firebase Auth Error] Code:', err.code, 'Message:', err.message, err);
 
@@ -2217,17 +2558,17 @@
         } else if (err.code === 'auth/unauthorized-domain') {
           const currentHost = window.location.hostname || 'current domain';
           friendlyTitle = `Domain Not Authorized (${currentHost})`;
-          friendlyMsg = `The domain "${currentHost}" is not authorized for OAuth operations in your Firebase project. To resolve this:\n1. Open Firebase Console -> Authentication -> Settings -> Authorized domains\n2. Click "Add domain" and enter "${currentHost}" (and "pr8848276-arch.github.io")\n3. Click Save.\n\nTip: You can click "Continue as Guest" below to preview the app immediately.`;
-          showToast(`⚠️ Domain "${currentHost}" is not authorized in Firebase!`, 'error');
+          friendlyMsg = `Google sign-in is not yet authorized for "${currentHost}". Please contact the app administrator or try Email & Password sign-in.`;
+          showToast(`Google sign-in is not authorized for "${currentHost}".`, 'error');
         } else if (err.code === 'auth/configuration-not-found' || (err.message && err.message.toLowerCase().includes('configuration-not-found'))) {
-          friendlyTitle = 'Firebase Auth Not Configured (auth/configuration-not-found)';
-          friendlyMsg = 'Google Sign-In is not configured in your Firebase project. In Firebase Console -> Authentication -> Sign-in method, click "Google", toggle "Enable", choose a project support email, and click Save.\n\nYou can enter or paste your own Firebase keys below, or click "Continue as Guest" to test offline immediately.';
-          showToast('⚠️ Google provider not configured (auth/configuration-not-found)', 'error');
+          friendlyTitle = 'Google Sign-In Unavailable';
+          friendlyMsg = 'Google sign-in is not configured for this session. Please use Email & Password or connect your account service below.';
+          showToast('Google sign-in is not configured yet.', 'error');
           showAuthConfigPrompt();
         } else if (err.code === 'auth/operation-not-allowed') {
           friendlyTitle = 'Google Sign-In Disabled';
-          friendlyMsg = 'Google authentication is not enabled in your Firebase Console. Go to Firebase Console -> Authentication -> Sign-in method -> Click Google -> Enable and Save.';
-          showToast('⚠️ Google sign-in is disabled in Firebase Console!', 'error');
+          friendlyMsg = 'Google sign-in is currently disabled. Please sign in with Email & Password instead.';
+          showToast('Google sign-in is currently disabled.', 'error');
         } else if (err.code === 'auth/popup-closed-by-user') {
           friendlyTitle = 'Sign-in Cancelled';
           friendlyMsg = 'The Google sign-in popup was closed before completing.';
@@ -2333,6 +2674,7 @@
           group.memberProfiles[appState.currentUser].email = srvUser.email;
           group.memberProfiles[appState.currentUser].role = srvUser.role === 'admin' ? 'admin' : (group.memberProfiles[appState.currentUser].role || 'member');
           saveLocalStateOnly();
+          unlockDashboard();
           closeAuthModal();
           renderAuthNav();
           renderApp();
@@ -2350,12 +2692,35 @@
         }
       }
 
+      // Ensure SDK & runtime config are ready before falling back to Firebase Email/Password
+      if (!serverConfig.loaded) {
+        await loadServerRuntimeConfig();
+      }
+      const sdk = await ensureFirebaseSdkLoaded();
+      if (!sdk.ok) {
+        const title = sdk.reason === 'offline' ? 'You Are Offline' : 'Sign-In Scripts Unavailable';
+        const msg = sdk.reason === 'offline'
+          ? 'No internet connection detected. Please reconnect and try again.'
+          : 'Sign-in scripts could not be loaded. Check if a browser extension or firewall is blocking gstatic.com.';
+        showToast(msg, 'error');
+        showAuthModalError(title, msg);
+        return;
+      }
+      if (!getCurrentFirebaseConfig() && !(firebase.apps && firebase.apps.length)) {
+        const msg = 'No auth server or Firebase project config found. Paste your config below (saved locally in this browser) or start the server backend.';
+        showToast('Connect your Firebase config below to sign in.', 'warning');
+        showAuthModalError('Account Service Not Connected', msg);
+        showAuthConfigPrompt();
+        return;
+      }
+
       const auth = getFirebaseAuth();
       if (!auth) {
-        const msg = 'No auth server connected. Start the hardened backend (python server/app.py) or configure Firebase via server/.env.';
+        const msg = 'Unable to initialize sign-in with the current configuration. Please verify your config below.';
         console.error('[Auth Error]', msg);
         showToast(msg, 'error');
-        showAuthModalError('Auth Server Offline', msg);
+        showAuthModalError('Initialization Failed', msg);
+        showAuthConfigPrompt();
         return;
       }
 
@@ -2408,12 +2773,12 @@
           friendlyTitle = 'Invalid Email Format';
           friendlyMsg = 'The email address format is not recognized by Firebase.';
         } else if (err.code === 'auth/configuration-not-found' || (err.message && err.message.toLowerCase().includes('configuration-not-found'))) {
-          friendlyTitle = 'Firebase Auth Not Configured (auth/configuration-not-found)';
-          friendlyMsg = 'Email/Password provider or Identity Platform is not enabled for this project in Firebase Console. Go to Firebase Console -> Authentication -> Sign-in method -> Email/Password -> Enable and Save, or paste custom keys below, or continue as Guest.';
+          friendlyTitle = 'Sign-In Service Not Configured';
+          friendlyMsg = 'Email/Password sign-in is not configured for this session. Please connect your account service below.';
           showAuthConfigPrompt();
         } else if (err.code === 'auth/operation-not-allowed') {
           friendlyTitle = 'Email/Password Sign-In Disabled';
-          friendlyMsg = 'Email/Password provider is not enabled in Firebase Console. Go to Firebase Console -> Authentication -> Sign-in method -> Email/Password -> Enable and Save.';
+          friendlyMsg = 'Email/Password sign-in is currently disabled. Please use Google Login instead.';
         } else if (err.code === 'auth/too-many-requests') {
           friendlyTitle = 'Too Many Failed Attempts';
           friendlyMsg = 'Access to this account has been temporarily disabled due to many failed login attempts. Please wait a moment and try again.';
@@ -2432,56 +2797,15 @@
       }
     }
 
-    // Guest / Demo Mode Bypass (Offline & instant testing)
+    // Guest & demo bypasses disabled — authentication is strictly mandatory
     function continueAsGuest() {
-      appState.isGuest = true;
-      try { sessionStorage.setItem('fairshare_is_guest', 'true'); } catch (e) {}
-      hideAuthModalError();
-      const group = getCurrentGroup();
-      if (!appState.currentUser || !group.members.includes(appState.currentUser)) {
-        appState.currentUser = group.members[0] || 'Rahul';
-      }
-      // Populate working guest authUser so all UI checks, permissions, and avatars work flawlessly
-      appState.authUser = {
-        displayName: appState.currentUser,
-        email: (group.memberProfiles[appState.currentUser] && group.memberProfiles[appState.currentUser].email) || `${appState.currentUser.toLowerCase()}@fairshare.local`,
-        photoURL: null,
-        uid: `guest_${appState.currentUser.toLowerCase()}`,
-        isGuest: true
-      };
-      saveLocalStateOnly();
-      closeAuthModal();
-      renderApp();
-      renderAuthNav();
-      showToast(`Welcome! Continuing as ${appState.currentUser} in Local Guest mode (offline & standalone).`, 'success');
+      showToast('Please sign in with Google or Email & Password to continue.', 'warning');
+      lockDashboard();
     }
 
-    function loginAsDemoUser(name, email, upiId = '') {
-      hideAuthModalError();
-      appState.isGuest = false;
-      try { sessionStorage.removeItem('fairshare_is_guest'); } catch (e) {}
-      appState.authUser = {
-        displayName: name,
-        email: email,
-        photoURL: null,
-        uid: 'demo_' + name.toLowerCase().replace(/\s+/g, '_')
-      };
-      const group = getCurrentGroup();
-      if (!group.members.includes(name)) {
-        group.members.push(name);
-      }
-      if (!group.memberProfiles[name]) {
-        group.memberProfiles[name] = {};
-      }
-      if (upiId) group.memberProfiles[name].upiId = upiId;
-      group.memberProfiles[name].email = email;
-      appState.currentUser = name;
-
-      saveLocalStateOnly();
-      closeAuthModal();
-      renderAuthNav();
-      renderApp();
-      showToast(`Logged in as demo user: ${name}`, 'success');
+    function loginAsDemoUser() {
+      showToast('Please sign in with Google or Email & Password to continue.', 'warning');
+      lockDashboard();
     }
 
     function setAuthenticatedUser(userObj) {
@@ -2525,6 +2849,7 @@
         localStorage.removeItem(AUTH_USER_KEY);
         localStorage.removeItem('fairshare_user_' + appState.currentGroupId);
         saveLocalStateOnly();
+        lockDashboard();
         renderApp();
         renderAuthNav();
         showToast('Logged out successfully', 'info');
@@ -4676,19 +5001,6 @@
 
     // --- FIREBASE CLOUD FIRESTORE & AUTH INTEGRATION ---
     function initFirebaseCloud() {
-      // Developer Console Helper Instructions
-      console.info(
-        '%c[FairShare Firebase Setup Guide]%c\n' +
-        '1. Firebase Console -> Authentication -> Sign-in method: Enable "Google" and "Email/Password".\n' +
-        '2. Firebase Console -> Authentication -> Settings -> Authorized domains: Add:\n' +
-        '   - pr8848276-arch.github.io\n' +
-        '   - localhost\n' +
-        '   - 127.0.0.1\n' +
-        'Tip: Users can click "Continue as Guest" to preview and use the app offline at any time.',
-        'font-weight:bold;color:#4f46e5;font-size:12px;',
-        'color:#64748b;font-size:11px;'
-      );
-
       try {
         const config = getCurrentFirebaseConfig();
 
@@ -4719,12 +5031,13 @@
     function setCloudStatusUI(connected, text) {
       const dot = document.getElementById('cloudStatusDot');
       const textEl = document.getElementById('cloudStatusText');
-      if (connected) {
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-subtle';
-        textEl.textContent = text || 'Live Sync';
-      } else {
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
-        textEl.textContent = text || 'Local Sync';
+      if (dot) {
+        dot.className = connected
+          ? 'w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-subtle'
+          : 'w-1.5 h-1.5 rounded-full bg-amber-500';
+      }
+      if (textEl) {
+        textEl.textContent = text || (connected ? 'Live Sync' : 'Local Sync');
       }
       updateSyncIndicator();
     }
@@ -5036,10 +5349,11 @@
         ...(authDomain ? { authDomain } : { authDomain: `${projectId}.firebaseapp.com` }),
         ...(appId ? { appId } : {})
       };
-      sessionStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg));
+      try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg)); } catch (_e) {}
+      try { sessionStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg)); } catch (_e) {}
       closeCloudModal();
       reinitFirebaseWithConfig(cfg);
-      showToast('Firebase settings loaded for this session (configure server/.env for persistent setup)', 'success');
+      showToast('Firebase settings saved in this browser.', 'success');
     }
 
     function clearFirebaseConfig() {
@@ -5051,9 +5365,14 @@
       showToast('Cloud disabled; using local storage', 'info');
     }
 
-    // Keyboard support for Quick Calculator
+    // Keyboard support for Quick Calculator (Escape NEVER closes mandatory auth modal)
     window.addEventListener('keydown', (e) => {
-      if (!calcState.isExpanded) return;
+      if (e.key === 'Escape' && !isUserAuthenticated()) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (!isUserAuthenticated() || !calcState.isExpanded) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
       if (e.key >= '0' && e.key <= '9') { e.preventDefault(); calcNumber(e.key); }
       else if (e.key === '.') { e.preventDefault(); calcDecimal(); }
@@ -5065,19 +5384,29 @@
       else if (e.key.toLowerCase() === 'c') { e.preventDefault(); calcClear(); }
     });
 
+    // Block backdrop click from closing mandatory auth modal
+    document.addEventListener('click', (e) => {
+      const authModal = document.getElementById('authModal');
+      if (authModal && e.target === authModal && !isUserAuthenticated()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    });
+
     // Close calculator when clicking outside
     document.addEventListener('pointerdown', (e) => {
-      if (!calcState.isExpanded) return;
+      if (!isUserAuthenticated() || !calcState.isExpanded) return;
       const widget = document.getElementById('calculatorWidget');
       if (widget && !widget.contains(e.target) && !e.target.closest('[onclick*="openCalculatorFromModal"]')) {
         toggleCalculator(false);
       }
     });
 
-    // App Startup
+    // App Startup (keep dashboard locked until auth is verified by server or onAuthStateChanged)
     window.addEventListener('DOMContentLoaded', async () => {
       loadLocalState();
       applyDarkMode();
+      lockDashboard();
       await loadServerRuntimeConfig();
       if (serverConfig.backendOnline) {
         try {
@@ -5094,17 +5423,14 @@
                 authSource: 'argon2id-server'
               };
               appState.isGuest = false;
+              unlockDashboard();
+              closeAuthModal();
             }
           }
         } catch (_e) {}
       }
       initFirebaseCloud();
       renderApp();
-
-      // If no auth user and not in guest mode, prompt welcome auth after short delay
-      if (!appState.authUser && !appState.isGuest) {
-        setTimeout(() => openAuthModal(), 600);
-      }
     });
   </script>
 </body>

@@ -96,21 +96,74 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
     }
 
     function getCurrentFirebaseConfig() {
-      // Strictly prefer server-provided runtime config from environment variables
+      // 1. Optional local gitignored config.js (window.FAIRSHARE_FIREBASE_CONFIG)
+      if (window.FAIRSHARE_FIREBASE_CONFIG && typeof window.FAIRSHARE_FIREBASE_CONFIG === 'object') {
+        const localCfg = window.FAIRSHARE_FIREBASE_CONFIG;
+        if (localCfg.apiKey && localCfg.projectId && !String(localCfg.apiKey).startsWith('YOUR_')) {
+          return localCfg;
+        }
+      }
+      // 2. Server-provided runtime config from environment variables (GET /api/config)
       if (serverConfig.firebaseEnabled && serverConfig.firebase && serverConfig.firebase.apiKey && serverConfig.firebase.projectId) {
         return serverConfig.firebase;
       }
-      // Optional user-entered project identifier override (session-only, not hardcoded in bundle)
-      const savedConfigStr = sessionStorage.getItem(FB_CONFIG_KEY);
-      if (savedConfigStr) {
+      // 3. User-provided runtime config stored in this browser (sessionStorage or localStorage)
+      for (const store of [sessionStorage, localStorage]) {
         try {
-          const parsed = JSON.parse(savedConfigStr);
-          if (parsed && !parsed.disabled && parsed.apiKey && parsed.projectId) {
-            return parsed;
+          const savedConfigStr = store.getItem(FB_CONFIG_KEY);
+          if (savedConfigStr) {
+            const parsed = JSON.parse(savedConfigStr);
+            if (parsed && !parsed.disabled && parsed.apiKey && parsed.projectId) {
+              return parsed;
+            }
           }
         } catch (e) {}
       }
       return null;
+    }
+
+    // Dynamic loader fallback in case CDN script order was delayed or blocked temporarily
+    function _loadScriptAsync(src) {
+      return new Promise((resolve, reject) => {
+        const existing = document.querySelector(`script[src="${src}"]`);
+        if (existing) {
+          if (existing.dataset.loaded === 'true') return resolve();
+          existing.addEventListener('load', () => resolve(), { once: true });
+          existing.addEventListener('error', () => reject(new Error('Failed to load ' + src)), { once: true });
+          // Resolve shortly if the browser already finished executing the tag
+          setTimeout(() => resolve(), 350);
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = false;
+        s.onload = () => { s.dataset.loaded = 'true'; resolve(); };
+        s.onerror = () => reject(new Error('Failed to load ' + src));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ensureFirebaseSdkLoaded() {
+      if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+        return { ok: true, reason: 'loaded' };
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return { ok: false, reason: 'offline' };
+      }
+      try {
+        await _loadScriptAsync('https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js');
+        await _loadScriptAsync('https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js');
+        await _loadScriptAsync('https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js');
+      } catch (err) {
+        console.error('[Firebase SDK] Dynamic load failed:', err);
+      }
+      if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+        return { ok: true, reason: 'loaded' };
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return { ok: false, reason: 'offline' };
+      }
+      return { ok: false, reason: 'sdk-missing' };
     }
 
     // Safe recursive-descent arithmetic parser (replaces dynamic Function()/eval)
@@ -379,19 +432,11 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
           if (typeof parsed.darkMode === 'boolean') appState.darkMode = parsed.darkMode;
         }
 
-        // Restore auth user session
-        const savedAuth = localStorage.getItem(AUTH_USER_KEY);
-        if (savedAuth) {
-          appState.authUser = JSON.parse(savedAuth);
-        }
+        // Clear any legacy guest bypass state so dashboard remains strictly locked behind authentication
+        appState.isGuest = false;
+        try { sessionStorage.removeItem('fairshare_is_guest'); } catch (e) {}
 
-        // Restore guest mode flag
-        try {
-          if (sessionStorage.getItem('fairshare_is_guest') === 'true') {
-            appState.isGuest = true;
-          }
-        } catch (e) {}
-
+        // Do NOT unlock dashboard from cached localStorage alone; wait for onAuthStateChanged or /api/auth/me
         const savedUser = localStorage.getItem('fairshare_user_' + appState.currentGroupId);
         if (savedUser) appState.currentUser = savedUser;
       } catch (e) {
@@ -494,21 +539,50 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
       }
     }
 
-    // --- FEATURE 1: ROBUST FIREBASE AUTHENTICATION (GOOGLE & EMAIL/PASSWORD & GUEST) ---
+    // --- MANDATORY AUTHENTICATION GATE (GOOGLE & EMAIL/PASSWORD ONLY) ---
+    function isUserAuthenticated() {
+      return Boolean(appState.authUser && !appState.authUser.isGuest && appState.authUser.uid);
+    }
+
+    function unlockDashboard() {
+      const shell = document.getElementById('appDashboardShell');
+      const calc = document.getElementById('calculatorWidget');
+      if (shell) shell.classList.remove('hidden');
+      if (calc) calc.classList.remove('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function lockDashboard() {
+      const shell = document.getElementById('appDashboardShell');
+      const calc = document.getElementById('calculatorWidget');
+      if (shell) shell.classList.add('hidden');
+      if (calc) calc.classList.add('hidden');
+      if (typeof toggleCalculator === 'function') toggleCalculator(false);
+      document.body.classList.add('overflow-hidden');
+      openAuthModal();
+    }
+
     function openAuthModal() {
       hideAuthModalError();
       const modal = document.getElementById('authModal');
+      if (!modal) return;
       modal.classList.remove('hidden');
       requestAnimationFrame(() => {
         modal.classList.remove('opacity-0');
-        modal.firstElementChild.classList.remove('scale-95');
+        if (modal.firstElementChild) modal.firstElementChild.classList.remove('scale-95');
       });
     }
 
     function closeAuthModal() {
+      // Mandatory login: NEVER allow closing auth modal unless user is genuinely signed in
+      if (!isUserAuthenticated()) {
+        openAuthModal();
+        return;
+      }
       const modal = document.getElementById('authModal');
+      if (!modal) return;
       modal.classList.add('opacity-0');
-      modal.firstElementChild.classList.add('scale-95');
+      if (modal.firstElementChild) modal.firstElementChild.classList.add('scale-95');
       setTimeout(() => modal.classList.add('hidden'), 200);
     }
 
@@ -562,7 +636,7 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
       }
     }
 
-    function applyCustomFirebaseConfig() {
+    async function applyCustomFirebaseConfig() {
       const input = (document.getElementById('authConfigPasteInput').value || '').trim();
       if (!input) {
         showToast('Please paste or enter your Firebase configuration', 'warning');
@@ -577,12 +651,16 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
           const apiKeyMatch = input.match(/apiKey\s*:\s*["']([^"']+)["']/);
           const projectIdMatch = input.match(/projectId\s*:\s*["']([^"']+)["']/);
           const authDomainMatch = input.match(/authDomain\s*:\s*["']([^"']+)["']/);
+          const storageBucketMatch = input.match(/storageBucket\s*:\s*["']([^"']+)["']/);
+          const messagingSenderIdMatch = input.match(/messagingSenderId\s*:\s*["']([^"']+)["']/);
           const appIdMatch = input.match(/appId\s*:\s*["']([^"']+)["']/);
           if (apiKeyMatch && projectIdMatch) {
             parsedConfig = {
               apiKey: apiKeyMatch[1],
               projectId: projectIdMatch[1],
               authDomain: authDomainMatch ? authDomainMatch[1] : `${projectIdMatch[1]}.firebaseapp.com`,
+              ...(storageBucketMatch ? { storageBucket: storageBucketMatch[1] } : {}),
+              ...(messagingSenderIdMatch ? { messagingSenderId: messagingSenderIdMatch[1] } : {}),
               appId: appIdMatch ? appIdMatch[1] : ''
             };
           }
@@ -596,46 +674,37 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
 
       const fullConfig = {
         ...parsedConfig,
+        authDomain: parsedConfig.authDomain || `${parsedConfig.projectId}.firebaseapp.com`,
         disabled: false
       };
 
-      // Keep custom config in sessionStorage only — never persist keys globally across sessions
-      sessionStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fullConfig));
-      showToast('Firebase configuration loaded for this session! Reinitializing...', 'success');
-      reinitFirebaseWithConfig(fullConfig);
+      // Save strictly on the user's device (localStorage) — never committed to GitHub
+      try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fullConfig)); } catch (e) {}
+      try { sessionStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fullConfig)); } catch (e) {}
+      showToast('Account service connected! You can sign in now.', 'success');
+      await reinitFirebaseWithConfig(fullConfig);
       hideAuthModalError();
     }
 
-    function reinitFirebaseWithConfig(config) {
+    async function reinitFirebaseWithConfig(config) {
       try {
-        if (typeof firebase !== 'undefined') {
-          if (firebase.apps && firebase.apps.length) {
-            firebase.app().delete().then(() => {
-              firebase.initializeApp(config);
-              firebaseDb = firebase.firestore();
-              firebaseAuth = null;
-              authObserverAttached = false;
-              getFirebaseAuth();
-              isCloudOnline = true;
-              setCloudStatusUI(true, 'Firestore Connected');
-              listenToActiveGroupInCloud();
-            }).catch(e => {
-              console.warn('[Firebase] App reinit notice:', e);
-              location.reload();
-            });
-          } else {
-            firebase.initializeApp(config);
-            firebaseDb = firebase.firestore();
-            firebaseAuth = null;
-            authObserverAttached = false;
-            getFirebaseAuth();
-            isCloudOnline = true;
-            setCloudStatusUI(true, 'Firestore Connected');
-            listenToActiveGroupInCloud();
-          }
+        const sdk = await ensureFirebaseSdkLoaded();
+        if (!sdk.ok) return null;
+        if (firebase.apps && firebase.apps.length) {
+          await firebase.app().delete();
         }
+        firebase.initializeApp(config);
+        firebaseDb = typeof firebase.firestore === 'function' ? firebase.firestore() : null;
+        firebaseAuth = null;
+        authObserverAttached = false;
+        const auth = getFirebaseAuth();
+        isCloudOnline = Boolean(firebaseDb);
+        setCloudStatusUI(isCloudOnline, isCloudOnline ? 'Firestore Connected' : 'Local Sync');
+        listenToActiveGroupInCloud();
+        return auth;
       } catch (err) {
         console.error('[Firebase] Reinit error:', err);
+        return null;
       }
     }
 
@@ -650,13 +719,13 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
       if (tab === 'google') {
         googleTab.classList.remove('hidden');
         emailTab.classList.add('hidden');
-        gBtn.className = 'flex-1 py-2 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-bold shadow-sm transition';
-        eBtn.className = 'flex-1 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+        gBtn.className = 'flex-1 py-2 rounded-xl bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-bold btn-3d';
+        eBtn.className = 'flex-1 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
       } else {
         emailTab.classList.remove('hidden');
         googleTab.classList.add('hidden');
-        eBtn.className = 'flex-1 py-2 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-bold shadow-sm transition';
-        gBtn.className = 'flex-1 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+        eBtn.className = 'flex-1 py-2 rounded-xl bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-bold btn-3d';
+        gBtn.className = 'flex-1 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
       }
     }
 
@@ -722,6 +791,7 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
           };
           appState.isGuest = false;
           saveLocalStateOnly();
+          unlockDashboard();
           renderAuthNav();
           closeAuthModal();
 
@@ -744,33 +814,67 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
           commitStateChanges(`Auth sync: ${appState.currentUser}`);
           renderApp();
         } else {
-          if (!appState.isGuest && !appState.currentUser) {
+          // Keep dashboard strictly locked whenever signed out
+          if (!appState.authUser || appState.authUser.authSource !== 'argon2id-server') {
             appState.authUser = null;
             renderAuthNav();
+            lockDashboard();
           }
         }
       });
     }
 
-    // Google Sign-In with robust error handling and domain diagnostic
+    // Google Sign-In with accurate SDK/offline vs missing-config detection
     async function handleGoogleSignIn() {
       hideAuthModalError();
-      const auth = getFirebaseAuth();
-      if (!auth) {
-        const errorMsg = 'Firebase Auth SDK is not available or offline. Please check your internet connection.';
-        console.error('[Firebase Auth Error]', errorMsg);
-        showToast(errorMsg, 'error');
-        showAuthModalError('Auth SDK Offline', errorMsg);
-        return;
-      }
-
       const btn = document.getElementById('googleSignInBtn');
       const btnText = document.getElementById('googleSignInBtnText');
       const originalText = btnText ? btnText.textContent : 'Continue with Google';
 
       try {
-        if (btnText) btnText.textContent = 'Connecting to Google...';
+        if (btnText) btnText.textContent = 'Preparing Google Sign-In...';
         if (btn) btn.disabled = true;
+
+        // 1. Ensure runtime config check completed (in case user clicked before DOMContentLoaded finished)
+        if (!serverConfig.loaded) {
+          await loadServerRuntimeConfig();
+        }
+
+        // 2. Ensure Firebase SDK scripts are loaded (only report offline if genuinely offline or CDN failed)
+        const sdk = await ensureFirebaseSdkLoaded();
+        if (!sdk.ok) {
+          if (sdk.reason === 'offline') {
+            const msg = 'No internet connection detected. Please reconnect and try again.';
+            showToast(msg, 'error');
+            showAuthModalError('You Are Offline', msg);
+          } else {
+            const msg = 'Google sign-in scripts could not be loaded. Check if a browser extension or firewall is blocking gstatic.com.';
+            showToast(msg, 'error');
+            showAuthModalError('Sign-In Scripts Unavailable', msg);
+          }
+          return;
+        }
+
+        // 3. Verify runtime Firebase config exists before calling firebase.auth()
+        const cfg = getCurrentFirebaseConfig();
+        if (!cfg && !(firebase.apps && firebase.apps.length)) {
+          const msg = 'Google sign-in needs your Firebase project config in this browser (saved locally, never uploaded to GitHub). Paste it below to connect.';
+          showToast('Connect your Firebase config below to sign in.', 'warning');
+          showAuthModalError('Account Service Not Connected', msg);
+          showAuthConfigPrompt();
+          return;
+        }
+
+        const auth = getFirebaseAuth();
+        if (!auth) {
+          const msg = 'Unable to initialize Google sign-in with the current configuration. Please verify your config below.';
+          showToast(msg, 'error');
+          showAuthModalError('Initialization Failed', msg);
+          showAuthConfigPrompt();
+          return;
+        }
+
+        if (btnText) btnText.textContent = 'Connecting to Google...';
 
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
@@ -780,7 +884,7 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
 
         console.log('[Firebase Auth] Google sign-in successful for:', result.user.email);
         showToast(`Welcome back, ${result.user.displayName || result.user.email}!`, 'success');
-        // onAuthStateChanged will handle UI switch & close modal
+        // onAuthStateChanged will handle unlockDashboard() & closeAuthModal()
       } catch (err) {
         console.error('[Firebase Auth Error] Code:', err.code, 'Message:', err.message, err);
 
@@ -794,17 +898,17 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
         } else if (err.code === 'auth/unauthorized-domain') {
           const currentHost = window.location.hostname || 'current domain';
           friendlyTitle = `Domain Not Authorized (${currentHost})`;
-          friendlyMsg = `The domain "${currentHost}" is not authorized for OAuth operations in your Firebase project. To resolve this:\n1. Open Firebase Console -> Authentication -> Settings -> Authorized domains\n2. Click "Add domain" and enter "${currentHost}" (and "pr8848276-arch.github.io")\n3. Click Save.\n\nTip: You can click "Continue as Guest" below to preview the app immediately.`;
-          showToast(`⚠️ Domain "${currentHost}" is not authorized in Firebase!`, 'error');
+          friendlyMsg = `Google sign-in is not yet authorized for "${currentHost}". Please contact the app administrator or try Email & Password sign-in.`;
+          showToast(`Google sign-in is not authorized for "${currentHost}".`, 'error');
         } else if (err.code === 'auth/configuration-not-found' || (err.message && err.message.toLowerCase().includes('configuration-not-found'))) {
-          friendlyTitle = 'Firebase Auth Not Configured (auth/configuration-not-found)';
-          friendlyMsg = 'Google Sign-In is not configured in your Firebase project. In Firebase Console -> Authentication -> Sign-in method, click "Google", toggle "Enable", choose a project support email, and click Save.\n\nYou can enter or paste your own Firebase keys below, or click "Continue as Guest" to test offline immediately.';
-          showToast('⚠️ Google provider not configured (auth/configuration-not-found)', 'error');
+          friendlyTitle = 'Google Sign-In Unavailable';
+          friendlyMsg = 'Google sign-in is not configured for this session. Please use Email & Password or connect your account service below.';
+          showToast('Google sign-in is not configured yet.', 'error');
           showAuthConfigPrompt();
         } else if (err.code === 'auth/operation-not-allowed') {
           friendlyTitle = 'Google Sign-In Disabled';
-          friendlyMsg = 'Google authentication is not enabled in your Firebase Console. Go to Firebase Console -> Authentication -> Sign-in method -> Click Google -> Enable and Save.';
-          showToast('⚠️ Google sign-in is disabled in Firebase Console!', 'error');
+          friendlyMsg = 'Google sign-in is currently disabled. Please sign in with Email & Password instead.';
+          showToast('Google sign-in is currently disabled.', 'error');
         } else if (err.code === 'auth/popup-closed-by-user') {
           friendlyTitle = 'Sign-in Cancelled';
           friendlyMsg = 'The Google sign-in popup was closed before completing.';
@@ -910,6 +1014,7 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
           group.memberProfiles[appState.currentUser].email = srvUser.email;
           group.memberProfiles[appState.currentUser].role = srvUser.role === 'admin' ? 'admin' : (group.memberProfiles[appState.currentUser].role || 'member');
           saveLocalStateOnly();
+          unlockDashboard();
           closeAuthModal();
           renderAuthNav();
           renderApp();
@@ -927,12 +1032,35 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
         }
       }
 
+      // Ensure SDK & runtime config are ready before falling back to Firebase Email/Password
+      if (!serverConfig.loaded) {
+        await loadServerRuntimeConfig();
+      }
+      const sdk = await ensureFirebaseSdkLoaded();
+      if (!sdk.ok) {
+        const title = sdk.reason === 'offline' ? 'You Are Offline' : 'Sign-In Scripts Unavailable';
+        const msg = sdk.reason === 'offline'
+          ? 'No internet connection detected. Please reconnect and try again.'
+          : 'Sign-in scripts could not be loaded. Check if a browser extension or firewall is blocking gstatic.com.';
+        showToast(msg, 'error');
+        showAuthModalError(title, msg);
+        return;
+      }
+      if (!getCurrentFirebaseConfig() && !(firebase.apps && firebase.apps.length)) {
+        const msg = 'No auth server or Firebase project config found. Paste your config below (saved locally in this browser) or start the server backend.';
+        showToast('Connect your Firebase config below to sign in.', 'warning');
+        showAuthModalError('Account Service Not Connected', msg);
+        showAuthConfigPrompt();
+        return;
+      }
+
       const auth = getFirebaseAuth();
       if (!auth) {
-        const msg = 'No auth server connected. Start the hardened backend (python server/app.py) or configure Firebase via server/.env.';
+        const msg = 'Unable to initialize sign-in with the current configuration. Please verify your config below.';
         console.error('[Auth Error]', msg);
         showToast(msg, 'error');
-        showAuthModalError('Auth Server Offline', msg);
+        showAuthModalError('Initialization Failed', msg);
+        showAuthConfigPrompt();
         return;
       }
 
@@ -985,12 +1113,12 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
           friendlyTitle = 'Invalid Email Format';
           friendlyMsg = 'The email address format is not recognized by Firebase.';
         } else if (err.code === 'auth/configuration-not-found' || (err.message && err.message.toLowerCase().includes('configuration-not-found'))) {
-          friendlyTitle = 'Firebase Auth Not Configured (auth/configuration-not-found)';
-          friendlyMsg = 'Email/Password provider or Identity Platform is not enabled for this project in Firebase Console. Go to Firebase Console -> Authentication -> Sign-in method -> Email/Password -> Enable and Save, or paste custom keys below, or continue as Guest.';
+          friendlyTitle = 'Sign-In Service Not Configured';
+          friendlyMsg = 'Email/Password sign-in is not configured for this session. Please connect your account service below.';
           showAuthConfigPrompt();
         } else if (err.code === 'auth/operation-not-allowed') {
           friendlyTitle = 'Email/Password Sign-In Disabled';
-          friendlyMsg = 'Email/Password provider is not enabled in Firebase Console. Go to Firebase Console -> Authentication -> Sign-in method -> Email/Password -> Enable and Save.';
+          friendlyMsg = 'Email/Password sign-in is currently disabled. Please use Google Login instead.';
         } else if (err.code === 'auth/too-many-requests') {
           friendlyTitle = 'Too Many Failed Attempts';
           friendlyMsg = 'Access to this account has been temporarily disabled due to many failed login attempts. Please wait a moment and try again.';
@@ -1009,56 +1137,15 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
       }
     }
 
-    // Guest / Demo Mode Bypass (Offline & instant testing)
+    // Guest & demo bypasses disabled — authentication is strictly mandatory
     function continueAsGuest() {
-      appState.isGuest = true;
-      try { sessionStorage.setItem('fairshare_is_guest', 'true'); } catch (e) {}
-      hideAuthModalError();
-      const group = getCurrentGroup();
-      if (!appState.currentUser || !group.members.includes(appState.currentUser)) {
-        appState.currentUser = group.members[0] || 'Rahul';
-      }
-      // Populate working guest authUser so all UI checks, permissions, and avatars work flawlessly
-      appState.authUser = {
-        displayName: appState.currentUser,
-        email: (group.memberProfiles[appState.currentUser] && group.memberProfiles[appState.currentUser].email) || `${appState.currentUser.toLowerCase()}@fairshare.local`,
-        photoURL: null,
-        uid: `guest_${appState.currentUser.toLowerCase()}`,
-        isGuest: true
-      };
-      saveLocalStateOnly();
-      closeAuthModal();
-      renderApp();
-      renderAuthNav();
-      showToast(`Welcome! Continuing as ${appState.currentUser} in Local Guest mode (offline & standalone).`, 'success');
+      showToast('Please sign in with Google or Email & Password to continue.', 'warning');
+      lockDashboard();
     }
 
-    function loginAsDemoUser(name, email, upiId = '') {
-      hideAuthModalError();
-      appState.isGuest = false;
-      try { sessionStorage.removeItem('fairshare_is_guest'); } catch (e) {}
-      appState.authUser = {
-        displayName: name,
-        email: email,
-        photoURL: null,
-        uid: 'demo_' + name.toLowerCase().replace(/\s+/g, '_')
-      };
-      const group = getCurrentGroup();
-      if (!group.members.includes(name)) {
-        group.members.push(name);
-      }
-      if (!group.memberProfiles[name]) {
-        group.memberProfiles[name] = {};
-      }
-      if (upiId) group.memberProfiles[name].upiId = upiId;
-      group.memberProfiles[name].email = email;
-      appState.currentUser = name;
-
-      saveLocalStateOnly();
-      closeAuthModal();
-      renderAuthNav();
-      renderApp();
-      showToast(`Logged in as demo user: ${name}`, 'success');
+    function loginAsDemoUser() {
+      showToast('Please sign in with Google or Email & Password to continue.', 'warning');
+      lockDashboard();
     }
 
     function setAuthenticatedUser(userObj) {
@@ -1102,6 +1189,7 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
         localStorage.removeItem(AUTH_USER_KEY);
         localStorage.removeItem('fairshare_user_' + appState.currentGroupId);
         saveLocalStateOnly();
+        lockDashboard();
         renderApp();
         renderAuthNav();
         showToast('Logged out successfully', 'info');
@@ -3253,19 +3341,6 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
 
     // --- FIREBASE CLOUD FIRESTORE & AUTH INTEGRATION ---
     function initFirebaseCloud() {
-      // Developer Console Helper Instructions
-      console.info(
-        '%c[FairShare Firebase Setup Guide]%c\n' +
-        '1. Firebase Console -> Authentication -> Sign-in method: Enable "Google" and "Email/Password".\n' +
-        '2. Firebase Console -> Authentication -> Settings -> Authorized domains: Add:\n' +
-        '   - pr8848276-arch.github.io\n' +
-        '   - localhost\n' +
-        '   - 127.0.0.1\n' +
-        'Tip: Users can click "Continue as Guest" to preview and use the app offline at any time.',
-        'font-weight:bold;color:#4f46e5;font-size:12px;',
-        'color:#64748b;font-size:11px;'
-      );
-
       try {
         const config = getCurrentFirebaseConfig();
 
@@ -3296,12 +3371,13 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
     function setCloudStatusUI(connected, text) {
       const dot = document.getElementById('cloudStatusDot');
       const textEl = document.getElementById('cloudStatusText');
-      if (connected) {
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-subtle';
-        textEl.textContent = text || 'Live Sync';
-      } else {
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
-        textEl.textContent = text || 'Local Sync';
+      if (dot) {
+        dot.className = connected
+          ? 'w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-subtle'
+          : 'w-1.5 h-1.5 rounded-full bg-amber-500';
+      }
+      if (textEl) {
+        textEl.textContent = text || (connected ? 'Live Sync' : 'Local Sync');
       }
       updateSyncIndicator();
     }
@@ -3613,10 +3689,11 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
         ...(authDomain ? { authDomain } : { authDomain: `${projectId}.firebaseapp.com` }),
         ...(appId ? { appId } : {})
       };
-      sessionStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg));
+      try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg)); } catch (_e) {}
+      try { sessionStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg)); } catch (_e) {}
       closeCloudModal();
       reinitFirebaseWithConfig(cfg);
-      showToast('Firebase settings loaded for this session (configure server/.env for persistent setup)', 'success');
+      showToast('Firebase settings saved in this browser.', 'success');
     }
 
     function clearFirebaseConfig() {
@@ -3628,9 +3705,14 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
       showToast('Cloud disabled; using local storage', 'info');
     }
 
-    // Keyboard support for Quick Calculator
+    // Keyboard support for Quick Calculator (Escape NEVER closes mandatory auth modal)
     window.addEventListener('keydown', (e) => {
-      if (!calcState.isExpanded) return;
+      if (e.key === 'Escape' && !isUserAuthenticated()) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (!isUserAuthenticated() || !calcState.isExpanded) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
       if (e.key >= '0' && e.key <= '9') { e.preventDefault(); calcNumber(e.key); }
       else if (e.key === '.') { e.preventDefault(); calcDecimal(); }
@@ -3642,19 +3724,29 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
       else if (e.key.toLowerCase() === 'c') { e.preventDefault(); calcClear(); }
     });
 
+    // Block backdrop click from closing mandatory auth modal
+    document.addEventListener('click', (e) => {
+      const authModal = document.getElementById('authModal');
+      if (authModal && e.target === authModal && !isUserAuthenticated()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    });
+
     // Close calculator when clicking outside
     document.addEventListener('pointerdown', (e) => {
-      if (!calcState.isExpanded) return;
+      if (!isUserAuthenticated() || !calcState.isExpanded) return;
       const widget = document.getElementById('calculatorWidget');
       if (widget && !widget.contains(e.target) && !e.target.closest('[onclick*="openCalculatorFromModal"]')) {
         toggleCalculator(false);
       }
     });
 
-    // App Startup
+    // App Startup (keep dashboard locked until auth is verified by server or onAuthStateChanged)
     window.addEventListener('DOMContentLoaded', async () => {
       loadLocalState();
       applyDarkMode();
+      lockDashboard();
       await loadServerRuntimeConfig();
       if (serverConfig.backendOnline) {
         try {
@@ -3671,17 +3763,14 @@ JS_CODE = r"""  <!-- JAVASCRIPT APPLICATION CORE -->
                 authSource: 'argon2id-server'
               };
               appState.isGuest = false;
+              unlockDashboard();
+              closeAuthModal();
             }
           }
         } catch (_e) {}
       }
       initFirebaseCloud();
       renderApp();
-
-      // If no auth user and not in guest mode, prompt welcome auth after short delay
-      if (!appState.authUser && !appState.isGuest) {
-        setTimeout(() => openAuthModal(), 600);
-      }
     });
   </script>
 </body>

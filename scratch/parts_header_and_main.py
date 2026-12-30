@@ -1,14 +1,17 @@
 # Header and Main Sections
-BODY_TOP = r"""<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-full font-sans antialiased transition-colors duration-200 pb-20 sm:pb-16">
+BODY_TOP = r"""<body class="text-slate-900 dark:text-slate-100 min-h-full font-sans antialiased transition-colors duration-200 pb-20 sm:pb-16">
+
+  <!-- LOCKED DASHBOARD SHELL (Hidden until user signs in) -->
+  <div id="appDashboardShell" class="hidden">
 
   <!-- TOP APP HEADER -->
-  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+  <header class="sticky top-0 z-30 header-3d">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16 gap-2">
         
-        <!-- Left: Logo & Room Pill -->
+        <!-- Left: Logo -->
         <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 shrink-0">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 flex items-center justify-center text-white icon-3d shrink-0">
             <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
@@ -16,11 +19,6 @@ BODY_TOP = r"""<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:te
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 sm:gap-2">
               <span class="font-extrabold text-lg sm:text-xl tracking-tight bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-400 dark:to-purple-400 bg-clip-text text-transparent">FairShare</span>
-              <!-- Cloud Status Pill -->
-              <button onclick="openCloudModal()" id="cloudStatusBtn" class="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 hover:ring-2 hover:ring-emerald-400/40 transition shrink-0" title="Click to configure Cloud Firestore / view sync status">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-subtle" id="cloudStatusDot"></span>
-                <span id="cloudStatusText">Live Sync</span>
-              </button>
             </div>
             <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden sm:block">AI OCR • UPI Settlement • Direct Pair Debt Splitter</p>
           </div>
@@ -79,7 +77,7 @@ BODY_TOP = r"""<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:te
           </div>
 
           <!-- Primary Add Expense Button -->
-          <button onclick="openExpenseModal()" class="inline-flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-md shadow-indigo-600/30 transition transform hover:-translate-y-0.5">
+          <button onclick="openExpenseModal()" class="inline-flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-500 hover:to-indigo-700 text-white btn-3d-primary">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
             </svg>
@@ -112,9 +110,9 @@ BODY_TOP = r"""<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:te
   <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-24 sm:pb-20">
 
     <!-- ACTIVE GROUP BAR & CONTROLS -->
-    <section class="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/5 dark:from-indigo-950/40 dark:via-purple-950/30 dark:to-slate-900 border border-indigo-200/60 dark:border-indigo-900/60 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+    <section class="card-3d rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div class="flex items-start sm:items-center gap-3">
-        <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-extrabold flex items-center justify-center text-xl shadow-md shadow-indigo-500/30 shrink-0">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white font-extrabold flex items-center justify-center text-xl icon-3d shrink-0">
           <span id="groupIcon">👥</span>
         </div>
         <div>
@@ -135,22 +133,22 @@ BODY_TOP = r"""<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:te
 
       <!-- Group Action Buttons -->
       <div class="flex items-center gap-2 flex-wrap">
-        <button onclick="openShareModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition shadow-sm">
+        <button onclick="openShareModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 btn-3d">
           <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
           <span>QR & Link</span>
         </button>
 
-        <button onclick="openReceiptScannerModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/70 dark:hover:bg-amber-900/80 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 transition shadow-sm" title="Scan receipt with OCR">
+        <button onclick="openReceiptScannerModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/70 dark:hover:bg-amber-900/80 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 btn-3d" title="Scan receipt with OCR">
           <span>📸</span>
           <span>Scan Receipt</span>
         </button>
 
-        <button onclick="openGroupSwitchModal()" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition" title="Switch Group or Join Another Room">
+        <button onclick="openGroupSwitchModal()" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 btn-3d" title="Switch Group or Join Another Room">
           <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
           <span>Switch / New</span>
         </button>
 
-        <button onclick="openSettleShareModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700 transition shadow-sm" title="Settle individual balances without deleting bills">
+        <button onclick="openSettleShareModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-500 hover:to-emerald-700 text-white btn-3d-emerald" title="Settle individual balances without deleting bills">
           <span>🤝</span>
           <span>Settle Up</span>
         </button>
@@ -161,7 +159,7 @@ BODY_TOP = r"""<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:te
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       
       <!-- Total Group Expense -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm relative overflow-hidden">
+      <div class="card-3d rounded-3xl p-4 sm:p-5 relative overflow-hidden">
         <div class="flex items-center justify-between">
           <p class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">Total Group Expense</p>
           <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
@@ -175,7 +173,7 @@ BODY_TOP = r"""<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:te
       </div>
 
       <!-- Average Per Person -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm relative overflow-hidden">
+      <div class="card-3d rounded-3xl p-4 sm:p-5 relative overflow-hidden">
         <div class="flex items-center justify-between">
           <p class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">Average / Person</p>
           <div class="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center">
@@ -189,7 +187,7 @@ BODY_TOP = r"""<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:te
       </div>
 
       <!-- Active Group Members -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm relative overflow-hidden">
+      <div class="card-3d rounded-3xl p-4 sm:p-5 relative overflow-hidden">
         <div class="flex items-center justify-between">
           <p class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">Group Members</p>
           <div class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -204,7 +202,7 @@ BODY_TOP = r"""<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:te
       </div>
 
       <!-- Direct Pair Settlements -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm relative overflow-hidden">
+      <div class="card-3d rounded-3xl p-4 sm:p-5 relative overflow-hidden">
         <div class="flex items-center justify-between">
           <p class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">Direct Pair Debts</p>
           <div class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">

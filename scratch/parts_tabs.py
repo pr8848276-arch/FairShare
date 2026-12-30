@@ -7,7 +7,7 @@ TABS_HTML = r"""
       <section class="lg:col-span-4 space-y-6">
 
         <!-- MEMBER MANAGEMENT CARD (WITH UPI IDS) -->
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+        <div class="card-3d rounded-3xl p-5">
           <div class="flex items-center justify-between mb-3">
             <div>
               <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -38,7 +38,7 @@ TABS_HTML = r"""
         </div>
 
         <!-- INDIVIDUAL NET BALANCES CARD -->
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+        <div class="card-3d rounded-3xl p-5">
           <div class="flex items-center justify-between mb-2">
             <div>
               <h2 class="text-base font-bold text-slate-900 dark:text-white">Individual Balances</h2>
@@ -56,7 +56,7 @@ TABS_HTML = r"""
         </div>
 
         <!-- RECENT GROUPS & SWITCHER -->
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+        <div class="card-3d rounded-3xl p-5">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Saved Groups on this Device</h3>
           <div id="recentGroupsList" class="space-y-1.5">
             <!-- Rendered dynamically -->
@@ -69,7 +69,7 @@ TABS_HTML = r"""
       <section class="lg:col-span-8 space-y-6">
 
         <!-- DIRECT PAIR-TO-PAIR SETTLEMENT SECTION (WHO OWES WHOM WITH UPI PAY) -->
-        <div class="bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-900 rounded-3xl p-5 sm:p-6 text-white shadow-xl border border-indigo-800/60 relative overflow-hidden">
+        <div class="bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-900 rounded-3xl p-5 sm:p-6 text-white card-3d-hero relative overflow-hidden">
           <div class="relative z-10">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
               <div>
@@ -103,7 +103,7 @@ TABS_HTML = r"""
         </div>
 
         <!-- EXPENSES HISTORY & MANAGEMENT -->
-        <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+        <div class="card-3d rounded-3xl p-5">
           
           <!-- History Header & Controls -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
@@ -137,7 +137,7 @@ TABS_HTML = r"""
               </select>
 
               <!-- New Expense Button -->
-              <button onclick="openExpenseModal()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+              <button onclick="openExpenseModal()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-500 hover:to-indigo-700 text-white btn-3d-primary">
                 + Add Expense
               </button>
             </div>
@@ -158,7 +158,7 @@ TABS_HTML = r"""
     <div id="tabContentAnalytics" class="hidden space-y-6">
       
       <!-- Analytics Summary Banner -->
-      <div class="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 rounded-3xl p-5 sm:p-6 text-white shadow-xl">
+      <div class="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 rounded-3xl p-5 sm:p-6 text-white card-3d-hero">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/20 text-white uppercase tracking-wider">Visual Intelligence</span>
@@ -198,7 +198,7 @@ TABS_HTML = r"""
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         <!-- Doughnut Chart: Category Distribution (5 cols on lg) -->
-        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+        <div class="lg:col-span-5 card-3d rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-4">
               <div>
@@ -220,7 +220,7 @@ TABS_HTML = r"""
         </div>
 
         <!-- Bar Chart: Spend by Member (7 cols on lg) -->
-        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+        <div class="lg:col-span-7 card-3d rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-4">
               <div>
@@ -247,13 +247,13 @@ TABS_HTML = r"""
     <!-- TAB 3: RECURRING EXPENSES & SUBSCRIPTIONS VIEW -->
     <div id="tabContentRecurring" class="hidden space-y-6">
       
-      <div class="bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 rounded-3xl p-5 sm:p-6 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 rounded-3xl p-5 sm:p-6 text-white card-3d-hero flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/20 text-white uppercase tracking-wider">Automated Dues</span>
           <h2 class="text-xl sm:text-2xl font-extrabold mt-2">Recurring Bills & Subscriptions</h2>
           <p class="text-xs sm:text-sm text-teal-100 mt-1">Manage shared monthly bills (Room Rent, Wi-Fi, Maid, Netflix) with 1-click posting for current cycle dues.</p>
         </div>
-        <button onclick="openAddRecurringModal()" class="px-4 py-2.5 bg-white text-teal-800 hover:bg-teal-50 font-bold text-xs sm:text-sm rounded-xl shadow-lg transition self-start sm:self-auto flex items-center gap-1.5 shrink-0">
+        <button onclick="openAddRecurringModal()" class="px-4 py-2.5 bg-white text-teal-800 hover:bg-teal-50 font-bold text-xs sm:text-sm rounded-xl btn-3d self-start sm:self-auto flex items-center gap-1.5 shrink-0">
           <span>+ Add Recurring Bill</span>
         </button>
       </div>
@@ -266,4 +266,5 @@ TABS_HTML = r"""
     </div>
 
   </main>
+  </div><!-- /#appDashboardShell -->
 """
