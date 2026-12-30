@@ -694,8 +694,8 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Password * (Min 6 characters)</label>
-          <input type="password" id="authPasswordInput" required minlength="6" placeholder="••••••••" class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Password * (Min 8 chars, letter + number)</label>
+          <input type="password" id="authPasswordInput" required minlength="8" autocomplete="current-password" placeholder="••••••••" class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
 
         <button type="submit" id="authEmailSubmitBtn" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-indigo-600/30 transition">
@@ -1309,19 +1309,19 @@
       <form onsubmit="handleSaveFirebaseConfig(event)" class="space-y-2 text-xs">
         <div>
           <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">API Key</label>
-          <input type="text" id="fbApiKey" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
+          <input type="text" id="fbApiKey" value="" placeholder="Enter your API key" autocomplete="off" spellcheck="false" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
         </div>
         <div>
           <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Project ID</label>
-          <input type="text" id="fbProjectId" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
+          <input type="text" id="fbProjectId" value="" placeholder="Enter your project ID" autocomplete="off" spellcheck="false" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
         </div>
         <div>
           <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Auth Domain</label>
-          <input type="text" id="fbAuthDomain" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
+          <input type="text" id="fbAuthDomain" value="" placeholder="your-project.firebaseapp.com" autocomplete="off" spellcheck="false" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
         </div>
         <div>
           <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">App ID</label>
-          <input type="text" id="fbAppId" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
+          <input type="text" id="fbAppId" value="" placeholder="1:000000000000:web:..." autocomplete="off" spellcheck="false" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
         </div>
         <div class="flex justify-between items-center pt-3">
           <button type="button" onclick="clearFirebaseConfig()" class="text-xs text-rose-500 hover:underline">Disconnect Cloud</button>
@@ -1440,31 +1440,191 @@
     const FB_CONFIG_KEY = 'fairshare_firebase_config_v2';
     const AUTH_USER_KEY = 'fairshare_auth_user_session';
 
-    // Firebase Project Configuration
-    const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyBRTvVKf9xdPodKTTTswpPFL4Bf5_wn6sU",
-      authDomain: "fairshare-59067.firebaseapp.com",
-      projectId: "fairshare-59067",
-      storageBucket: "fairshare-59067.firebasestorage.app",
-      messagingSenderId: "125069540955",
-      appId: "1:125069540955:web:30cfe5185f870ab59bc97e",
-      measurementId: "G-8RNMZQH68W"
+    // Security helpers: strict HTML/attribute/URL/CSV escaping (treat all user input strictly as data)
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJsArg(val) {
+      return escapeHtml(String(val ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
+    }
+
+    function sanitizeUrl(url) {
+      try {
+        const parsed = new URL(String(url || ''), window.location.origin);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+      } catch (e) {}
+      return '';
+    }
+
+    function sanitizeCsvCell(val) {
+      let s = String(val ?? '');
+      if (s && ['=', '+', '-', '@', '\t', '\r'].includes(s[0])) s = "'" + s;
+      return s.replace(/"/g, '""');
+    }
+
+    // Client-side UX rate limiter (complements server-side HTTP 429 enforcement)
+    const _clientRateBuckets = new Map();
+    function checkClientRateLimit(bucket, maxRequests, windowMs) {
+      const now = Date.now();
+      const entries = (_clientRateBuckets.get(bucket) || []).filter(t => now - t < windowMs);
+      if (entries.length >= maxRequests) {
+        const retrySec = Math.max(1, Math.ceil((windowMs - (now - entries[0])) / 1000));
+        return { allowed: false, retrySec };
+      }
+      entries.push(now);
+      _clientRateBuckets.set(bucket, entries);
+      return { allowed: true, retrySec: 0 };
+    }
+
+    // Strict server-sourced runtime config — NO hardcoded API keys in frontend source!
+    let serverConfig = {
+      loaded: false,
+      backendOnline: false,
+      firebaseEnabled: false,
+      firebase: null,
+      authBackend: null,
+      argon2Available: false
     };
 
+    async function loadServerRuntimeConfig() {
+      try {
+        const resp = await fetch('/api/config', { credentials: 'include', cache: 'no-store' });
+        if (!resp.ok) throw new Error('Config endpoint unavailable');
+        const data = await resp.json();
+        serverConfig = {
+          loaded: true,
+          backendOnline: true,
+          firebaseEnabled: Boolean(data.firebaseEnabled && data.firebase && data.firebase.apiKey),
+          firebase: data.firebase || null,
+          authBackend: data.authBackend || 'argon2id-server',
+          argon2Available: Boolean(data.argon2Available)
+        };
+      } catch (e) {
+        serverConfig = {
+          loaded: true,
+          backendOnline: false,
+          firebaseEnabled: false,
+          firebase: null,
+          authBackend: null,
+          argon2Available: false
+        };
+      }
+      return serverConfig;
+    }
+
     function getCurrentFirebaseConfig() {
-      const savedConfigStr = localStorage.getItem(FB_CONFIG_KEY);
+      // Strictly prefer server-provided runtime config from environment variables
+      if (serverConfig.firebaseEnabled && serverConfig.firebase && serverConfig.firebase.apiKey && serverConfig.firebase.projectId) {
+        return serverConfig.firebase;
+      }
+      // Optional user-entered project identifier override (session-only, not hardcoded in bundle)
+      const savedConfigStr = sessionStorage.getItem(FB_CONFIG_KEY);
       if (savedConfigStr) {
         try {
           const parsed = JSON.parse(savedConfigStr);
           if (parsed && !parsed.disabled && parsed.apiKey && parsed.projectId) {
-            return {
-              ...DEFAULT_FIREBASE_CONFIG,
-              ...parsed
-            };
+            return parsed;
           }
         } catch (e) {}
       }
-      return DEFAULT_FIREBASE_CONFIG;
+      return null;
+    }
+
+    // Safe recursive-descent arithmetic parser (replaces dynamic Function()/eval)
+    function safeEvaluateMathExpression(expr) {
+      const tokens = [];
+      let i = 0;
+      while (i < expr.length) {
+        const ch = expr[i];
+        if (/\s/.test(ch)) { i++; continue; }
+        if ('+-*/()'.includes(ch)) {
+          tokens.push({ type: 'op', value: ch });
+          i++;
+          continue;
+        }
+        if (/[0-9.]/.test(ch)) {
+          let num = '';
+          let dots = 0;
+          while (i < expr.length && /[0-9.]/.test(expr[i])) {
+            if (expr[i] === '.') dots++;
+            if (dots > 1) return NaN;
+            num += expr[i++];
+          }
+          const parsed = parseFloat(num);
+          if (!Number.isFinite(parsed)) return NaN;
+          tokens.push({ type: 'num', value: parsed });
+          continue;
+        }
+        return NaN;
+      }
+
+      let pos = 0;
+      const peek = () => tokens[pos];
+      const consume = () => tokens[pos++];
+
+      function parseExpression() {
+        let left = parseTerm();
+        while (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+          const op = consume().value;
+          const right = parseTerm();
+          left = op === '+' ? left + right : left - right;
+        }
+        return left;
+      }
+
+      function parseTerm() {
+        let left = parseFactor();
+        while (peek() && peek().type === 'op' && (peek().value === '*' || peek().value === '/')) {
+          const op = consume().value;
+          const right = parseFactor();
+          if (op === '/') {
+            if (right === 0) return NaN;
+            left = left / right;
+          } else {
+            left = left * right;
+          }
+        }
+        return left;
+      }
+
+      function parseFactor() {
+        const tok = peek();
+        if (!tok) return NaN;
+        if (tok.type === 'op' && (tok.value === '+' || tok.value === '-')) {
+          consume();
+          const val = parseFactor();
+          return tok.value === '-' ? -val : val;
+        }
+        if (tok.type === 'op' && tok.value === '(') {
+          consume();
+          const val = parseExpression();
+          if (!peek() || peek().value !== ')') return NaN;
+          consume();
+          return val;
+        }
+        if (tok.type === 'num') {
+          consume();
+          return tok.value;
+        }
+        return NaN;
+      }
+
+      const result = parseExpression();
+      return pos === tokens.length && Number.isFinite(result) ? result : NaN;
+    }
+
+    function hasAdminPermission() {
+      if (!appState.authUser) return false;
+      if (appState.authUser.role === 'admin') return true;
+      const group = getCurrentGroup();
+      const profile = appState.currentUser && group.memberProfiles ? group.memberProfiles[appState.currentUser] : null;
+      return Boolean(profile && profile.role === 'admin');
     }
 
     // Global Application State
@@ -1799,12 +1959,11 @@
         promptBox.classList.remove('hidden');
         const pasteInput = document.getElementById('authConfigPasteInput');
         if (pasteInput && !pasteInput.value) {
-          const cfg = getCurrentFirebaseConfig();
           pasteInput.placeholder = JSON.stringify({
-            apiKey: cfg.apiKey,
-            projectId: cfg.projectId,
-            authDomain: cfg.authDomain,
-            appId: cfg.appId
+            apiKey: 'YOUR_FIREBASE_WEB_API_KEY',
+            projectId: 'YOUR_PROJECT_ID',
+            authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
+            appId: 'YOUR_APP_ID'
           }, null, 2);
         }
       }
@@ -1859,13 +2018,13 @@
       }
 
       const fullConfig = {
-        ...DEFAULT_FIREBASE_CONFIG,
         ...parsedConfig,
         disabled: false
       };
 
-      localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fullConfig));
-      showToast('Firebase configuration saved! Reinitializing...', 'success');
+      // Keep custom config in sessionStorage only — never persist keys globally across sessions
+      sessionStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fullConfig));
+      showToast('Firebase configuration loaded for this session! Reinitializing...', 'success');
       reinitFirebaseWithConfig(fullConfig);
       hideAuthModalError();
     }
@@ -1953,6 +2112,7 @@
         try {
           if (!firebase.apps.length) {
             const config = getCurrentFirebaseConfig();
+            if (!config) return null;
             firebase.initializeApp(config);
           }
           if (firebase.auth) {
@@ -2091,10 +2251,18 @@
       }
     }
 
-    // Email & Password Authentication (Sign-in and Registration)
+    // Email & Password Authentication (Prefers hardened server-side Argon2id backend, falls back to Firebase Auth)
     async function handleEmailAuthSubmit(e) {
       e.preventDefault();
       hideAuthModalError();
+
+      const rate = checkClientRateLimit('email_auth', 6, 60000);
+      if (!rate.allowed) {
+        const msg = `Too many authentication attempts. Please wait ${rate.retrySec}s and try again.`;
+        showToast(msg, 'warning');
+        showAuthModalError('Rate Limited', msg);
+        return;
+      }
 
       const email = (document.getElementById('authEmailInput').value || '').trim();
       const password = document.getElementById('authPasswordInput').value || '';
@@ -2110,25 +2278,86 @@
         return;
       }
 
-      if (!password || password.length < 6) {
-        const msg = 'Password must be at least 6 characters long.';
+      if (!password || password.length < 8) {
+        const msg = 'Password must be at least 8 characters long and include a letter and number.';
         showToast(msg, 'warning');
-        showAuthModalError('Password Too Short', msg);
+        showAuthModalError('Password Policy', msg);
         document.getElementById('authPasswordInput').focus();
-        return;
-      }
-
-      const auth = getFirebaseAuth();
-      if (!auth) {
-        const msg = 'Firebase Auth SDK is not available or offline. Please check your internet connection.';
-        console.error('[Firebase Auth Error]', msg);
-        showToast(msg, 'error');
-        showAuthModalError('Auth SDK Offline', msg);
         return;
       }
 
       const submitBtn = document.getElementById('authEmailSubmitBtn');
       const originalText = submitBtn ? submitBtn.textContent : (isRegisterMode ? 'Register Account' : 'Sign In with Email');
+
+      // Primary path: Hardened Backend Server with Argon2id password hashing & HttpOnly sessions
+      if (serverConfig.backendOnline) {
+        try {
+          if (submitBtn) {
+            submitBtn.textContent = isRegisterMode ? 'Creating Account (Argon2id)...' : 'Signing In...';
+            submitBtn.disabled = true;
+          }
+          const endpoint = isRegisterMode ? '/api/auth/register' : '/api/auth/login';
+          const payload = isRegisterMode
+            ? { name: displayName || email.split('@')[0], email, password, rememberMe: true }
+            : { email, password, rememberMe: true };
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(payload)
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (resp.status === 429) {
+            const retrySec = data.retryAfter || resp.headers.get('Retry-After') || 60;
+            throw new Error(`Too many requests. Please wait ${retrySec} seconds.`);
+          }
+          if (!resp.ok) {
+            throw new Error(data.error || 'Authentication failed.');
+          }
+          const srvUser = data.user;
+          appState.isGuest = false;
+          try { sessionStorage.removeItem('fairshare_is_guest'); } catch (_e) {}
+          appState.authUser = {
+            displayName: srvUser.name,
+            email: srvUser.email,
+            photoURL: null,
+            uid: srvUser.id,
+            role: srvUser.role || 'user',
+            authSource: 'argon2id-server'
+          };
+          const group = getCurrentGroup();
+          const match = group.members.find(m => m.toLowerCase() === srvUser.name.toLowerCase());
+          appState.currentUser = match || srvUser.name;
+          if (!group.members.includes(appState.currentUser)) group.members.push(appState.currentUser);
+          if (!group.memberProfiles[appState.currentUser]) group.memberProfiles[appState.currentUser] = {};
+          group.memberProfiles[appState.currentUser].email = srvUser.email;
+          group.memberProfiles[appState.currentUser].role = srvUser.role === 'admin' ? 'admin' : (group.memberProfiles[appState.currentUser].role || 'member');
+          saveLocalStateOnly();
+          closeAuthModal();
+          renderAuthNav();
+          renderApp();
+          showToast(`Welcome, ${srvUser.name}! Signed in securely (${srvUser.role}).`, 'success');
+          return;
+        } catch (err) {
+          showToast(err.message, 'error');
+          showAuthModalError(isRegisterMode ? 'Registration Failed' : 'Sign-In Failed', err.message);
+          return;
+        } finally {
+          if (submitBtn) {
+            submitBtn.textContent = originalText;
+            submitBtn.disabled = false;
+          }
+        }
+      }
+
+      const auth = getFirebaseAuth();
+      if (!auth) {
+        const msg = 'No auth server connected. Start the hardened backend (python server/app.py) or configure Firebase via server/.env.';
+        console.error('[Auth Error]', msg);
+        showToast(msg, 'error');
+        showAuthModalError('Auth Server Offline', msg);
+        return;
+      }
 
       try {
         if (submitBtn) {
@@ -2282,6 +2511,9 @@
 
     function handleLogOut() {
       if (confirm('Are you sure you want to log out of FairShare?')) {
+        if (serverConfig.backendOnline) {
+          fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+        }
         const auth = getFirebaseAuth();
         if (auth) {
           try { auth.signOut(); } catch (e) { console.warn('[Firebase Auth] Sign out error:', e); }
@@ -2314,20 +2546,25 @@
       }
 
       const u = appState.authUser;
-      const initials = getInitials(u.displayName || 'User');
+      const safeName = escapeHtml(u.displayName || 'User');
+      const safeEmail = escapeHtml(u.email || (u.isGuest ? 'Local Offline User' : 'Authenticated User'));
+      const safePhoto = u.photoURL ? sanitizeUrl(u.photoURL) : '';
+      const safeRole = u.role === 'admin' ? 'admin' : 'user';
+      const safeCurrent = escapeHtml(appState.currentUser || 'Not selected');
+      const initials = escapeHtml(getInitials(u.displayName || 'User'));
       const grad = getAvatarGradient(u.displayName || 'User');
 
       container.innerHTML = `
         <div class="relative group">
           <button class="inline-flex items-center gap-2 p-1 sm:px-2.5 sm:py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition">
             ${
-              u.photoURL
-                ? `<img src="${u.photoURL}" class="w-6 h-6 rounded-full object-cover">`
+              safePhoto
+                ? `<img src="${escapeHtml(safePhoto)}" class="w-6 h-6 rounded-full object-cover" alt="${safeName}">`
                 : `<div class="w-6 h-6 rounded-full bg-gradient-to-tr ${grad} text-white font-bold text-[10px] flex items-center justify-center">${initials}</div>`
             }
             <div class="text-left hidden sm:block">
-              <span class="text-xs font-bold text-slate-800 dark:text-slate-100 block truncate max-w-[100px]">${u.displayName || 'User'}</span>
-              ${u.isGuest ? `<span class="text-[9px] text-amber-500 font-bold block leading-none">Guest Session</span>` : ''}
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100 block truncate max-w-[100px]">${safeName}</span>
+              ${u.isGuest ? `<span class="text-[9px] text-amber-500 font-bold block leading-none">Guest Session</span>` : `<span class="text-[9px] ${safeRole === 'admin' ? 'text-rose-500' : 'text-indigo-500'} font-bold block leading-none uppercase">${safeRole}</span>`}
             </div>
             <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
           </button>
@@ -2335,22 +2572,25 @@
           <!-- Dropdown menu -->
           <div class="absolute right-0 mt-1 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 py-2 hidden group-hover:block hover:block z-50">
             <div class="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800">
-              <span class="text-xs font-bold text-slate-900 dark:text-white block truncate">${u.displayName}</span>
-              <span class="text-[10px] text-slate-400 block truncate">${u.email || (u.isGuest ? 'Local Offline User' : 'Google User')}</span>
+              <span class="text-xs font-bold text-slate-900 dark:text-white block truncate">${safeName}</span>
+              <span class="text-[10px] text-slate-400 block truncate">${safeEmail}</span>
               <div class="mt-1 flex items-center gap-1 text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold">
                 <span>Active Member:</span>
-                <span class="font-bold">${appState.currentUser || 'Not selected'}</span>
+                <span class="font-bold">${safeCurrent}</span>
+              </div>
+              <div class="mt-0.5 text-[10px] font-semibold ${safeRole === 'admin' ? 'text-rose-500' : 'text-slate-400'}">
+                Role: <span class="uppercase">${safeRole}</span>
               </div>
             </div>
             ${
               u.isGuest
                 ? `<button onclick="openAuthModal()" class="w-full text-left px-3.5 py-2 text-xs text-indigo-600 dark:text-indigo-400 font-bold hover:bg-indigo-50 dark:hover:bg-indigo-950/50 flex items-center gap-2">
                     <span>🔐</span>
-                    <span>Sign In with Firebase</span>
+                    <span>Sign In</span>
                   </button>`
                 : ''
             }
-            <button onclick="openSetUpiModal('${(appState.currentUser || '').replace(/'/g, "\\'")}')" class="w-full text-left px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2">
+            <button onclick="openSetUpiModal('${escapeJsArg(appState.currentUser || '')}')" class="w-full text-left px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2">
               <span>💳</span>
               <span>Set My UPI ID</span>
             </button>
@@ -2390,6 +2630,21 @@
     async function handleReceiptFileSelected(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+
+      const rate = checkClientRateLimit('ocr_scan', 5, 60000);
+      if (!rate.allowed) {
+        showToast(`Please wait ${rate.retrySec}s before scanning another receipt.`, 'warning');
+        return;
+      }
+
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('Please select a valid image file (PNG, JPG, WebP).', 'warning');
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('Receipt image must be smaller than 10 MB.', 'warning');
+        return;
+      }
 
       const statusBox = document.getElementById('ocrScanningStatus');
       const progressBar = document.getElementById('ocrProgressBar');
@@ -2517,7 +2772,7 @@
       } else {
         itemsListContainer.innerHTML = detectedItems.map((it, i) => `
           <div class="flex items-center justify-between p-1.5 rounded-lg bg-white dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600">
-            <span class="font-medium text-slate-800 dark:text-slate-200">${it.name}</span>
+            <span class="font-medium text-slate-800 dark:text-slate-200">${escapeHtml(it.name)}</span>
             <span class="font-bold text-indigo-600 dark:text-indigo-400">${formatMoney(it.amount)}</span>
           </div>
         `).join('');
@@ -2735,10 +2990,10 @@
 
       list.innerHTML = group.members.map(member => `
         <div class="flex items-center justify-between gap-3 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-          <span class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate flex-1">${member}</span>
+          <span class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate flex-1">${escapeHtml(member)}</span>
           <div class="relative w-32 shrink-0">
-            <span class="absolute left-2.5 top-1.5 text-xs text-slate-400 font-bold">${group.currency || '₹'}</span>
-            <input type="number" step="0.01" min="0" data-member="${member}" value="${defaultShare}" oninput="validateExactAmountsLive()" class="exact-split-input w-full text-xs font-bold bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg pl-6 pr-2 py-1 text-right focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <span class="absolute left-2.5 top-1.5 text-xs text-slate-400 font-bold">${escapeHtml(group.currency || '₹')}</span>
+            <input type="number" step="0.01" min="0" data-member="${escapeHtml(member)}" value="${defaultShare}" oninput="validateExactAmountsLive()" class="exact-split-input w-full text-xs font-bold bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg pl-6 pr-2 py-1 text-right focus:outline-none focus:ring-2 focus:ring-indigo-500">
           </div>
         </div>
       `).join('');
@@ -2791,10 +3046,10 @@
       container.innerHTML = currentLineItems.map((item, idx) => `
         <div class="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-2">
           <div class="flex items-center gap-2">
-            <input type="text" value="${item.name}" placeholder="Item name" onchange="updateLineItemName(${idx}, this.value)" class="flex-1 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-slate-800 dark:text-slate-100 font-medium">
+            <input type="text" value="${escapeHtml(item.name)}" placeholder="Item name" onchange="updateLineItemName(${idx}, this.value)" class="flex-1 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-slate-800 dark:text-slate-100 font-medium">
             <div class="relative w-28 shrink-0">
-              <span class="absolute left-2 top-1 text-xs text-slate-400 font-bold">${group.currency || '₹'}</span>
-              <input type="number" step="0.01" min="0" value="${item.amount}" placeholder="0.00" oninput="updateLineItemAmount(${idx}, this.value)" class="w-full text-xs font-bold bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg pl-5 pr-2 py-1 text-right">
+              <span class="absolute left-2 top-1 text-xs text-slate-400 font-bold">${escapeHtml(group.currency || '₹')}</span>
+              <input type="number" step="0.01" min="0" value="${Number(item.amount) || 0}" placeholder="0.00" oninput="updateLineItemAmount(${idx}, this.value)" class="w-full text-xs font-bold bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg pl-5 pr-2 py-1 text-right">
             </div>
             <button type="button" onclick="removeLineItemRow(${idx})" class="p-1 text-slate-400 hover:text-rose-500">×</button>
           </div>
@@ -2805,8 +3060,8 @@
               const checked = item.splitMembers.length === 0 || item.splitMembers.includes(m);
               return `
                 <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md cursor-pointer select-none ${checked ? 'bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800' : 'bg-slate-100 dark:bg-slate-700 text-slate-500'}">
-                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleLineItemMember(${idx}, '${m.replace(/'/g, "\\'")}', this.checked)" class="w-3 h-3 text-indigo-600 rounded">
-                  <span>${m}</span>
+                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleLineItemMember(${idx}, '${escapeJsArg(m)}', this.checked)" class="w-3 h-3 text-indigo-600 rounded">
+                  <span>${escapeHtml(m)}</span>
                 </label>
               `;
             }).join('')}
@@ -2886,7 +3141,7 @@
     function openAddRecurringModal() {
       const group = getCurrentGroup();
       const payerSel = document.getElementById('recBillPayer');
-      payerSel.innerHTML = group.members.map(m => `<option value="${m}">${m}</option>`).join('');
+      payerSel.innerHTML = group.members.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
       
       const modal = document.getElementById('addRecurringModal');
       modal.classList.remove('hidden');
@@ -3012,22 +3267,22 @@
                   ${bill.cycle}
                 </span>
               </div>
-              <h3 class="text-base font-bold text-slate-900 dark:text-white truncate">${bill.title}</h3>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white truncate">${escapeHtml(bill.title)}</h3>
               <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
                 ${formatMoney(bill.amount)}
               </div>
               <div class="text-xs text-slate-500 mt-1">
-                Paid by <strong>${bill.paidBy}</strong> · Split among ${bill.splitAmong ? bill.splitAmong.length : group.members.length} members
+                Paid by <strong>${escapeHtml(bill.paidBy)}</strong> · Split among ${bill.splitAmong ? bill.splitAmong.length : group.members.length} members
               </div>
               <div class="mt-3 flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 font-semibold bg-amber-50 dark:bg-amber-950/40 p-2 rounded-xl">
                 <span>📅</span>
-                <span>Next Due: <strong>${bill.nextDueDate || 'Pending'}</strong></span>
+                <span>Next Due: <strong>${escapeHtml(bill.nextDueDate || 'Pending')}</strong></span>
               </div>
             </div>
 
             <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <span class="text-[11px] text-slate-400">1-Click Post</span>
-              <button onclick="postRecurringExpenseForCycle('${bill.id}')" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 text-white text-xs font-bold shadow-md shadow-teal-600/20 transition flex items-center gap-1.5">
+              <button onclick="postRecurringExpenseForCycle('${escapeJsArg(bill.id)}')" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 text-white text-xs font-bold shadow-md shadow-teal-600/20 transition flex items-center gap-1.5">
                 <span>⚡ Post for this Month</span>
               </button>
             </div>
@@ -3374,19 +3629,19 @@
       const group = getCurrentGroup();
 
       payerSelect.innerHTML = group.members.map(member => `
-        <option value="${member}">${member}</option>
+        <option value="${escapeHtml(member)}">${escapeHtml(member)}</option>
       `).join('');
 
       checkboxesContainer.innerHTML = group.members.map(member => {
-        const initials = getInitials(member);
+        const initials = escapeHtml(getInitials(member));
         const grad = getAvatarGradient(member);
         return `
           <label class="flex items-center gap-2.5 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 hover:border-indigo-400 dark:hover:border-indigo-500 cursor-pointer transition select-none">
-            <input type="checkbox" name="splitMember" value="${member}" checked onchange="updateSplitLivePreview()" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-600">
+            <input type="checkbox" name="splitMember" value="${escapeHtml(member)}" checked onchange="updateSplitLivePreview()" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-600">
             <div class="w-6 h-6 rounded-md bg-gradient-to-tr ${grad} text-white text-[10px] font-bold flex items-center justify-center shrink-0">
               ${initials}
             </div>
-            <span class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">${member}</span>
+            <span class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">${escapeHtml(member)}</span>
           </label>
         `;
       }).join('');
@@ -3639,14 +3894,14 @@
               ${myDebts.map(debt => `
                 <div class="p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 shadow-sm">
                   <div>
-                    <span class="text-xs font-bold text-slate-800 dark:text-slate-100">You owe <strong>${debt.to}</strong></span>
+                    <span class="text-xs font-bold text-slate-800 dark:text-slate-100">You owe <strong>${escapeHtml(debt.to)}</strong></span>
                     <span class="text-sm font-extrabold text-slate-900 dark:text-white block mt-0.5">${formatMoney(debt.amount)}</span>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="openPayViaUpiModal('${activeUser.replace(/'/g, "\\'")}', '${debt.to.replace(/'/g, "\\'")}', ${debt.amount})" class="px-3 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition flex items-center gap-1">
+                    <button type="button" onclick="openPayViaUpiModal('${escapeJsArg(activeUser)}', '${escapeJsArg(debt.to)}', ${Number(debt.amount) || 0})" class="px-3 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition flex items-center gap-1">
                       <span>⚡ Pay UPI</span>
                     </button>
-                    <button type="button" onclick="recordIndividualSettlement('${activeUser.replace(/'/g, "\\'")}', '${debt.to.replace(/'/g, "\\'")}', ${debt.amount})" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl transition">
+                    <button type="button" onclick="recordIndividualSettlement('${escapeJsArg(activeUser)}', '${escapeJsArg(debt.to)}', ${Number(debt.amount) || 0})" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl transition">
                       Mark Paid
                     </button>
                   </div>
@@ -3663,10 +3918,10 @@
               ${myCredits.map(c => `
                 <div class="p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 shadow-sm">
                   <div>
-                    <span class="text-xs font-bold text-slate-800 dark:text-slate-100"><strong>${c.from}</strong> owes you</span>
+                    <span class="text-xs font-bold text-slate-800 dark:text-slate-100"><strong>${escapeHtml(c.from)}</strong> owes you</span>
                     <span class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 block mt-0.5">+${formatMoney(c.amount)}</span>
                   </div>
-                  <button type="button" onclick="recordIndividualSettlement('${c.from.replace(/'/g, "\\'")}', '${activeUser.replace(/'/g, "\\'")}', ${c.amount})" class="px-3 py-1.5 text-xs font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 rounded-xl hover:bg-indigo-100 transition">
+                  <button type="button" onclick="recordIndividualSettlement('${escapeJsArg(c.from)}', '${escapeJsArg(activeUser)}', ${Number(c.amount) || 0})" class="px-3 py-1.5 text-xs font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 rounded-xl hover:bg-indigo-100 transition">
                     Confirm Received
                   </button>
                 </div>
@@ -3821,10 +4076,10 @@
       const grid = document.getElementById('userIdentifyMembersGrid');
       grid.innerHTML = group.members.map(member => {
         const isSelected = appState.currentUser === member;
-        const initials = getInitials(member);
+        const initials = escapeHtml(getInitials(member));
         const grad = getAvatarGradient(member);
         return `
-          <button type="button" onclick="selectCurrentUser('${member.replace(/'/g, "\\'")}')" class="flex items-center gap-2 p-2.5 rounded-xl border text-left transition select-none ${
+          <button type="button" onclick="selectCurrentUser('${escapeJsArg(member)}')" class="flex items-center gap-2 p-2.5 rounded-xl border text-left transition select-none ${
             isSelected
               ? 'bg-indigo-50 dark:bg-indigo-950/80 border-indigo-500 ring-2 ring-indigo-500/30'
               : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
@@ -3833,7 +4088,7 @@
               ${initials}
             </div>
             <div class="truncate flex-1">
-              <span class="text-xs font-bold text-slate-800 dark:text-slate-100 block truncate">${member}</span>
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100 block truncate">${escapeHtml(member)}</span>
               ${isSelected ? '<span class="text-[10px] text-indigo-600 font-semibold">Current (You)</span>' : '<span class="text-[10px] text-slate-400">Select</span>'}
             </div>
           </button>
@@ -4017,7 +4272,7 @@
         sanitized = sanitized.replace(/(\d+(\.\d+)?)%/g, '($1 / 100)');
 
         if (/^[0-9\+\-\*\/\.\(\)\s]+$/.test(sanitized)) {
-          const result = Function('"use strict";return (' + sanitized + ')')();
+          const result = safeEvaluateMathExpression(sanitized);
           if (typeof result === 'number' && !isNaN(result) && isFinite(result)) {
             calcState.liveResult = Math.round(result * 100) / 100;
           }
@@ -4089,12 +4344,15 @@
       if (!container) return;
 
       container.innerHTML = group.members.map(member => {
-        const initials = getInitials(member);
+        const initials = escapeHtml(getInitials(member));
         const grad = getAvatarGradient(member);
         const isYou = appState.currentUser === member;
         const isDeletable = group.members.length > 3;
         const profile = group.memberProfiles[member] || {};
         const upi = profile.upiId;
+        const memberRole = profile.role === 'admin' ? 'admin' : 'member';
+        const safeMember = escapeHtml(member);
+        const safeMemberJs = escapeJsArg(member);
 
         return `
           <div class="flex items-center justify-between p-2.5 rounded-2xl ${
@@ -4108,22 +4366,23 @@
               </div>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 truncate">
-                  <span class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 truncate">${member}</span>
+                  <span class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 truncate">${safeMember}</span>
                   ${isYou ? '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 shrink-0">You</span>' : ''}
+                  ${memberRole === 'admin' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 shrink-0 uppercase">Admin</span>' : ''}
                 </div>
                 <div class="flex items-center gap-1 mt-0.5">
-                  <button onclick="openSetUpiModal('${member.replace(/'/g, "\\'")}')" class="text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded-md ${upi ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950' : 'text-slate-400 hover:text-indigo-500'} truncate max-w-[150px]" title="Click to edit UPI ID">
-                    ${upi ? `💳 ${upi}` : '+ Set UPI ID'}
+                  <button onclick="openSetUpiModal('${safeMemberJs}')" class="text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded-md ${upi ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950' : 'text-slate-400 hover:text-indigo-500'} truncate max-w-[150px]" title="Click to edit UPI ID">
+                    ${upi ? `💳 ${escapeHtml(upi)}` : '+ Set UPI ID'}
                   </button>
                 </div>
               </div>
             </div>
 
             <div class="flex items-center gap-1">
-              <button onclick="openRenameMemberModal('${member.replace(/'/g, "\\'")}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600" title="Rename ${member}">
+              <button onclick="openRenameMemberModal('${safeMemberJs}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600" title="Rename ${safeMember}">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
               </button>
-              <button onclick="removeMember('${member.replace(/'/g, "\\'")}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 ${isDeletable ? '' : 'opacity-30 cursor-not-allowed'}" title="Remove member">
+              <button onclick="removeMember('${safeMemberJs}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 ${isDeletable ? '' : 'opacity-30 cursor-not-allowed'}" title="Remove member">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
               </button>
             </div>
@@ -4169,10 +4428,10 @@
           <div class="p-3 rounded-2xl ${isCurrent ? 'bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-200' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-100'} border flex items-center justify-between">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-7 h-7 rounded-lg bg-gradient-to-tr ${grad} text-white font-bold text-[10px] flex items-center justify-center shrink-0">
-                ${initials}
+                ${escapeHtml(initials)}
               </div>
               <div class="truncate">
-                <span class="text-xs font-bold text-slate-800 dark:text-slate-100 block truncate">${member}</span>
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-100 block truncate">${escapeHtml(member)}</span>
                 <span class="text-[10px] text-slate-400">Paid: ${formatMoney(data.paid)} · Share: ${formatMoney(data.share)}</span>
               </div>
             </div>
@@ -4220,9 +4479,9 @@
 
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-7 h-7 rounded-xl bg-gradient-to-tr ${fromGrad} text-white text-[11px] font-bold flex items-center justify-center shrink-0">${fromInitials}</div>
+                    <div class="w-7 h-7 rounded-xl bg-gradient-to-tr ${fromGrad} text-white text-[11px] font-bold flex items-center justify-center shrink-0">${escapeHtml(fromInitials)}</div>
                     <div class="truncate">
-                      <span class="text-xs font-bold text-white block truncate">${tx.from} ${isPayer ? '(You)' : ''}</span>
+                      <span class="text-xs font-bold text-white block truncate">${escapeHtml(tx.from)} ${isPayer ? '(You)' : ''}</span>
                       <span class="text-[10px] text-rose-300">Debtor (Owes)</span>
                     </div>
                   </div>
@@ -4231,10 +4490,10 @@
 
                   <div class="flex items-center gap-2 min-w-0 justify-end text-right">
                     <div class="truncate">
-                      <span class="text-xs font-bold text-white block truncate">${tx.to} ${isReceiver ? '(You)' : ''}</span>
+                      <span class="text-xs font-bold text-white block truncate">${escapeHtml(tx.to)} ${isReceiver ? '(You)' : ''}</span>
                       <span class="text-[10px] text-emerald-300">Creditor</span>
                     </div>
-                    <div class="w-7 h-7 rounded-xl bg-gradient-to-tr ${toGrad} text-white text-[11px] font-bold flex items-center justify-center shrink-0">${toInitials}</div>
+                    <div class="w-7 h-7 rounded-xl bg-gradient-to-tr ${toGrad} text-white text-[11px] font-bold flex items-center justify-center shrink-0">${escapeHtml(toInitials)}</div>
                   </div>
                 </div>
 
@@ -4242,10 +4501,10 @@
                 <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
                   <span class="text-[11px] text-indigo-200 truncate">Instant Settlement:</span>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <button onclick="openPayViaUpiModal('${tx.from.replace(/'/g, "\\'")}', '${tx.to.replace(/'/g, "\\'")}', ${tx.amount})" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-md transition flex items-center gap-1 active:scale-95" title="Pay via Google Pay, PhonePe, Paytm">
+                    <button onclick="openPayViaUpiModal('${escapeJsArg(tx.from)}', '${escapeJsArg(tx.to)}', ${Number(tx.amount) || 0})" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-md transition flex items-center gap-1 active:scale-95" title="Pay via Google Pay, PhonePe, Paytm">
                       <span>⚡ Pay via UPI</span>
                     </button>
-                    <button onclick="recordIndividualSettlement('${tx.from.replace(/'/g, "\\'")}', '${tx.to.replace(/'/g, "\\'")}', ${tx.amount})" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs transition">
+                    <button onclick="recordIndividualSettlement('${escapeJsArg(tx.from)}', '${escapeJsArg(tx.to)}', ${Number(tx.amount) || 0})" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs transition">
                       Mark Settled
                     </button>
                   </div>
@@ -4298,8 +4557,8 @@
                   🤝
                 </div>
                 <div>
-                  <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">${exp.paidBy} paid ${recipient} (Settled)</h4>
-                  <span class="text-[11px] text-slate-500">Pair debt settled • Permanent audit log ${exp.date ? `• ${exp.date}` : ''}</span>
+                  <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">${escapeHtml(exp.paidBy)} paid ${escapeHtml(recipient)} (Settled)</h4>
+                  <span class="text-[11px] text-slate-500">Pair debt settled • Permanent audit log ${exp.date ? `• ${escapeHtml(exp.date)}` : ''}</span>
                 </div>
               </div>
               <div class="text-right">
@@ -4323,15 +4582,15 @@
               </div>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate">${exp.title}</h4>
+                  <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate">${escapeHtml(exp.title)}</h4>
                   <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${catConfig.color}">${catConfig.label}</span>
-                  ${exp.splitMode && exp.splitMode !== 'equal' ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-700 dark:bg-purple-950 capitalize">${exp.splitMode} Split</span>` : ''}
+                  ${exp.splitMode && exp.splitMode !== 'equal' ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-700 dark:bg-purple-950 capitalize">${escapeHtml(exp.splitMode)} Split</span>` : ''}
                 </div>
                 <div class="mt-1 flex items-center gap-2 flex-wrap text-[11px] text-slate-500 dark:text-slate-400">
-                  <span>Paid by <strong>${exp.paidBy}</strong></span>
+                  <span>Paid by <strong>${escapeHtml(exp.paidBy)}</strong></span>
                   <span>•</span>
-                  <span>Split among ${splitCount} (${(exp.splitAmong || []).join(', ')})</span>
-                  ${exp.date ? `<span>•</span><span>${exp.date}</span>` : ''}
+                  <span>Split among ${splitCount} (${escapeHtml((exp.splitAmong || []).join(', '))})</span>
+                  ${exp.date ? `<span>•</span><span>${escapeHtml(exp.date)}</span>` : ''}
                 </div>
               </div>
             </div>
@@ -4341,7 +4600,7 @@
                 <span class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white block">${formatMoney(exp.amount)}</span>
                 <span class="text-[10px] text-slate-400">${formatMoney(exp.amount / splitCount)} / person</span>
               </div>
-              <button onclick="editExpense('${exp.id}')" class="p-1.5 rounded-xl text-slate-400 hover:text-indigo-600 transition" title="Edit details">
+              <button onclick="editExpense('${escapeJsArg(exp.id)}')" class="p-1.5 rounded-xl text-slate-400 hover:text-indigo-600 transition" title="Edit details">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
               </button>
             </div>
@@ -4363,8 +4622,8 @@
       container.innerHTML = allGroupIds.filter(id => id !== appState.currentGroupId).slice(0, 3).map(id => {
         const grp = appState.groups[id];
         return `
-          <button onclick="switchToGroup('${id}')" class="w-full flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 border border-slate-100 dark:border-slate-800 text-left transition text-xs">
-            <span class="font-bold text-slate-800 dark:text-slate-200 truncate">${grp.name || id}</span>
+          <button onclick="switchToGroup('${escapeJsArg(id)}')" class="w-full flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 border border-slate-100 dark:border-slate-800 text-left transition text-xs">
+            <span class="font-bold text-slate-800 dark:text-slate-200 truncate">${escapeHtml(grp.name || id)}</span>
             <span class="font-bold text-indigo-600">➔</span>
           </button>
         `;
@@ -4432,6 +4691,12 @@
 
       try {
         const config = getCurrentFirebaseConfig();
+
+        if (!config) {
+          isCloudOnline = false;
+          setCloudStatusUI(false, serverConfig.backendOnline ? 'Server Argon2id Mode' : 'Local Offline Mode');
+          return;
+        }
 
         if (typeof firebase !== 'undefined') {
           if (!firebase.apps.length) firebase.initializeApp(config);
@@ -4590,7 +4855,7 @@
       }
       let csv = 'ID,Date,Description,Category,Total Amount,Paid By,Split Count,Participants\r\n';
       group.expenses.forEach(exp => {
-        csv += `"${exp.id}","${exp.date || ''}","${(exp.title || '').replace(/"/g, '""')}","${exp.category || 'Other'}",${exp.amount},"${exp.paidBy}",${(exp.splitAmong || []).length},"${(exp.splitAmong || []).join('; ')}"\r\n`;
+        csv += `"${sanitizeCsvCell(exp.id)}","${sanitizeCsvCell(exp.date || '')}","${sanitizeCsvCell(exp.title || '')}","${sanitizeCsvCell(exp.category || 'Other')}",${Number(exp.amount) || 0},"${sanitizeCsvCell(exp.paidBy)}",${(exp.splitAmong || []).length},"${sanitizeCsvCell((exp.splitAmong || []).join('; '))}"\r\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -4612,7 +4877,13 @@
       else if (type === 'warning') { borderClass = 'border-amber-500/50 bg-amber-950/90 text-amber-100'; icon = '⚠️'; }
 
       toast.className = `flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border ${borderClass} text-xs font-semibold backdrop-blur-md transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-auto max-w-sm`;
-      toast.innerHTML = `<span>${icon}</span> <span class="leading-tight">${message}</span>`;
+      const iconSpan = document.createElement('span');
+      iconSpan.textContent = icon;
+      const msgSpan = document.createElement('span');
+      msgSpan.className = 'leading-tight';
+      msgSpan.textContent = String(message ?? '');
+      toast.appendChild(iconSpan);
+      toast.appendChild(msgSpan);
       container.appendChild(toast);
 
       requestAnimationFrame(() => toast.classList.remove('translate-y-4', 'opacity-0'));
@@ -4753,18 +5024,27 @@
       e.preventDefault();
       const apiKey = document.getElementById('fbApiKey').value.trim();
       const projectId = document.getElementById('fbProjectId').value.trim();
+      const authDomain = (document.getElementById('fbAuthDomain')?.value || '').trim();
+      const appId = (document.getElementById('fbAppId')?.value || '').trim();
       if (!apiKey || !projectId) {
         showToast('Please enter apiKey and projectId', 'warning');
         return;
       }
-      localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ apiKey, projectId }));
+      const cfg = {
+        apiKey,
+        projectId,
+        ...(authDomain ? { authDomain } : { authDomain: `${projectId}.firebaseapp.com` }),
+        ...(appId ? { appId } : {})
+      };
+      sessionStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg));
       closeCloudModal();
-      initFirebaseCloud();
-      showToast('Firebase settings saved', 'success');
+      reinitFirebaseWithConfig(cfg);
+      showToast('Firebase settings loaded for this session (configure server/.env for persistent setup)', 'success');
     }
 
     function clearFirebaseConfig() {
-      localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ disabled: true }));
+      sessionStorage.removeItem(FB_CONFIG_KEY);
+      localStorage.removeItem(FB_CONFIG_KEY);
       isCloudOnline = false;
       closeCloudModal();
       setCloudStatusUI(false, 'Local Peer Mode');
@@ -4795,9 +5075,29 @@
     });
 
     // App Startup
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       loadLocalState();
       applyDarkMode();
+      await loadServerRuntimeConfig();
+      if (serverConfig.backendOnline) {
+        try {
+          const meResp = await fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' });
+          if (meResp.ok) {
+            const meData = await meResp.json();
+            if (meData && meData.user) {
+              appState.authUser = {
+                displayName: meData.user.name,
+                email: meData.user.email,
+                photoURL: null,
+                uid: meData.user.id,
+                role: meData.user.role || 'user',
+                authSource: 'argon2id-server'
+              };
+              appState.isGuest = false;
+            }
+          }
+        } catch (_e) {}
+      }
       initFirebaseCloud();
       renderApp();
 

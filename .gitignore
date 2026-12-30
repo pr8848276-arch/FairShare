@@ -19,5 +19,17 @@ loops/
 Ai image maker/
 calculater
 
+# Secrets & runtime server state (NEVER commit)
+.env
+.env.*
+!.env.example
+config.js
+*.local.js
+server/.env
+server/data/
+*.db
+*.db-wal
+*.db-shm
+
 # IDE & Editor settings
 .vscode/

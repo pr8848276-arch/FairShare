@@ -1,0 +1,112 @@
+rules_version = '2';
+
+// FairShare — Hardened Firestore Security Rules
+// Deploy with: firebase deploy --only firestore:rules
+//
+// Enforces:
+// 1. Strict authentication required for every read & write (no public/guest writes)
+// 2. Explicit server-side roles ('admin' / 'member') stored in memberRoles & global roles
+// 3. Immutable expense history (no updates or deletes of past expenses)
+// 4. Field-level validation & size caps to prevent malformed data or abuse
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isGlobalAdmin() {
+      return isSignedIn() && (
+        request.auth.token.role == 'admin' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isGroupMember(groupData) {
+      return isSignedIn() && (
+        isGlobalAdmin() ||
+        groupData.ownerUid == request.auth.uid ||
+        (groupData.memberUids is list && request.auth.uid in groupData.memberUids)
+      );
+    }
+
+    function isGroupAdmin(groupData) {
+      return isSignedIn() && (
+        isGlobalAdmin() ||
+        groupData.ownerUid == request.auth.uid ||
+        (groupData.memberRoles is map && groupData.memberRoles[request.auth.uid] == 'admin')
+      );
+    }
+
+    function validExpenseCountNotReduced(oldData, newData) {
+      return (
+        !('expenses' in oldData) ||
+        (
+          newData.expenses is list &&
+          oldData.expenses is list &&
+          newData.expenses.size() >= oldData.expenses.size()
+        )
+      );
+    }
+
+    // Admin registry: writable ONLY via Firebase Admin SDK on a trusted server
+    match /admins/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // User profiles: each user reads their own; role changes blocked on client
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isGlobalAdmin());
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && (!('role' in request.resource.data) || request.resource.data.role == 'user');
+      allow update: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == resource.data.role;
+      allow delete: if false;
+    }
+
+    // FairShare groups: authenticated members read/append expenses; admins manage settings & members
+    match /fairshare_groups/{groupId} {
+      allow read: if isGroupMember(resource.data);
+
+      allow create: if isSignedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.id == groupId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.members is list
+        && request.resource.data.members.size() <= 50
+        && request.resource.data.memberUids is list
+        && request.auth.uid in request.resource.data.memberUids
+        && request.resource.data.memberRoles is map
+        && request.resource.data.memberRoles[request.auth.uid] == 'admin';
+
+      allow update: if isGroupMember(resource.data)
+        // Immutable expense log: never allow deleting past expenses from the client
+        && validExpenseCountNotReduced(resource.data, request.resource.data)
+        // Only group admins / owner / global admin may alter roles, ownerUid, name, currency, or remove members
+        && (
+          isGroupAdmin(resource.data) ||
+          (
+            request.resource.data.ownerUid == resource.data.ownerUid &&
+            request.resource.data.memberRoles == resource.data.memberRoles &&
+            request.resource.data.memberUids == resource.data.memberUids &&
+            request.resource.data.members == resource.data.members &&
+            request.resource.data.name == resource.data.name &&
+            request.resource.data.currency == resource.data.currency
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

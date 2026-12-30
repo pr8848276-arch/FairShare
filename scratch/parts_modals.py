@@ -101,8 +101,8 @@ MODALS_HTML = r"""
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Password * (Min 6 characters)</label>
-          <input type="password" id="authPasswordInput" required minlength="6" placeholder="••••••••" class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Password * (Min 8 chars, letter + number)</label>
+          <input type="password" id="authPasswordInput" required minlength="8" autocomplete="current-password" placeholder="••••••••" class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
 
         <button type="submit" id="authEmailSubmitBtn" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-indigo-600/30 transition">
@@ -716,19 +716,19 @@ MODALS_HTML = r"""
       <form onsubmit="handleSaveFirebaseConfig(event)" class="space-y-2 text-xs">
         <div>
           <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">API Key</label>
-          <input type="text" id="fbApiKey" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
+          <input type="text" id="fbApiKey" value="" placeholder="Enter your API key" autocomplete="off" spellcheck="false" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
         </div>
         <div>
           <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Project ID</label>
-          <input type="text" id="fbProjectId" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
+          <input type="text" id="fbProjectId" value="" placeholder="Enter your project ID" autocomplete="off" spellcheck="false" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
         </div>
         <div>
           <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Auth Domain</label>
-          <input type="text" id="fbAuthDomain" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
+          <input type="text" id="fbAuthDomain" value="" placeholder="your-project.firebaseapp.com" autocomplete="off" spellcheck="false" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
         </div>
         <div>
           <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">App ID</label>
-          <input type="text" id="fbAppId" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
+          <input type="text" id="fbAppId" value="" placeholder="1:000000000000:web:..." autocomplete="off" spellcheck="false" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-mono">
         </div>
         <div class="flex justify-between items-center pt-3">
           <button type="button" onclick="clearFirebaseConfig()" class="text-xs text-rose-500 hover:underline">Disconnect Cloud</button>
