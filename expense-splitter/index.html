@@ -967,8 +967,20 @@
         </button>
       </form>
 
-      <p class="mt-5 pt-3 border-t border-slate-200/70 dark:border-slate-800 text-center text-[11px] text-slate-400 dark:text-slate-500">
-        Protected workspace &bull; Sign in required to continue
+      <!-- OR Divider + 3D Guest Mode Option -->
+      <div class="relative my-4 flex items-center">
+        <div class="flex-grow border-t border-slate-200/80 dark:border-slate-700/70"></div>
+        <span class="mx-3 shrink-0 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">OR</span>
+        <div class="flex-grow border-t border-slate-200/80 dark:border-slate-700/70"></div>
+      </div>
+
+      <button type="button" id="continueAsGuestBtn" onclick="continueAsGuest()" class="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-gradient-to-b from-slate-50 to-slate-100/90 dark:from-slate-800/90 dark:to-slate-900/90 hover:from-white hover:to-indigo-50/70 dark:hover:from-slate-700/80 dark:hover:to-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm btn-3d">
+        <span class="text-base leading-none">👤</span>
+        <span>Continue as Guest</span>
+      </button>
+
+      <p class="mt-4 pt-3 border-t border-slate-200/70 dark:border-slate-800 text-center text-[11px] text-slate-400 dark:text-slate-500">
+        Guest data saves locally on your device &bull; Sign in anytime to sync
       </p>
 
     </div>
@@ -1624,6 +1636,9 @@
     const STORAGE_KEY = 'fairshare_cloud_app_v3';
     const FB_CONFIG_KEY = 'fairshare_firebase_config_v2';
     const AUTH_USER_KEY = 'fairshare_auth_user_session';
+    const GUEST_FLAG_KEY = 'fairshare_is_guest';
+    const GUEST_PROFILE_KEY = 'fairshare_guest_profile';
+    const CALC_STORAGE_KEY = 'fairshare_calc_state_v1';
 
     // Security helpers: strict HTML/attribute/URL/CSV escaping (treat all user input strictly as data)
     function escapeHtml(val) {
@@ -2039,11 +2054,46 @@
           if (typeof parsed.darkMode === 'boolean') appState.darkMode = parsed.darkMode;
         }
 
-        // Clear any legacy guest bypass state so dashboard remains strictly locked behind authentication
-        appState.isGuest = false;
-        try { sessionStorage.removeItem('fairshare_is_guest'); } catch (e) {}
+        // Restore guest session flag & saved guest profile (stays isolated locally in localStorage)
+        try {
+          if (localStorage.getItem(GUEST_FLAG_KEY) === 'true' || sessionStorage.getItem(GUEST_FLAG_KEY) === 'true') {
+            appState.isGuest = true;
+            let guestName = 'Guest User';
+            const rawGuest = localStorage.getItem(GUEST_PROFILE_KEY);
+            if (rawGuest) {
+              const gp = JSON.parse(rawGuest);
+              if (gp && gp.displayName && String(gp.displayName).trim()) {
+                guestName = String(gp.displayName).trim();
+              }
+            }
+            appState.authUser = {
+              displayName: guestName,
+              email: 'Local Guest Mode',
+              photoURL: null,
+              uid: 'guest_local',
+              role: 'user',
+              isGuest: true
+            };
+          } else {
+            appState.isGuest = false;
+          }
+        } catch (e) {
+          appState.isGuest = false;
+        }
 
-        // Do NOT unlock dashboard from cached localStorage alone; wait for onAuthStateChanged or /api/auth/me
+        // Restore calculator expression/result for seamless persistence across refreshes
+        try {
+          const savedCalc = localStorage.getItem(CALC_STORAGE_KEY);
+          if (savedCalc) {
+            const cp = JSON.parse(savedCalc);
+            if (cp && typeof cp === 'object') {
+              if (typeof cp.expression === 'string') calcState.expression = cp.expression;
+              if (typeof cp.liveResult === 'number' && Number.isFinite(cp.liveResult)) calcState.liveResult = cp.liveResult;
+            }
+          }
+        } catch (e) {}
+
+        // Do NOT unlock dashboard from cached cloud auth alone; wait for onAuthStateChanged or /api/auth/me
         const savedUser = localStorage.getItem('fairshare_user_' + appState.currentGroupId);
         if (savedUser) appState.currentUser = savedUser;
       } catch (e) {
@@ -2059,11 +2109,28 @@
           currency: appState.currency,
           darkMode: appState.darkMode
         }));
-        if (appState.authUser) {
+        if (appState.isGuest) {
+          localStorage.setItem(GUEST_FLAG_KEY, 'true');
+          if (appState.authUser && appState.authUser.displayName) {
+            localStorage.setItem(GUEST_PROFILE_KEY, JSON.stringify({
+              displayName: appState.authUser.displayName
+            }));
+          }
+          localStorage.removeItem(AUTH_USER_KEY);
+        } else if (appState.authUser) {
+          localStorage.removeItem(GUEST_FLAG_KEY);
           localStorage.setItem(AUTH_USER_KEY, JSON.stringify(appState.authUser));
         } else {
           localStorage.removeItem(AUTH_USER_KEY);
         }
+        try {
+          if (typeof calcState !== 'undefined') {
+            localStorage.setItem(CALC_STORAGE_KEY, JSON.stringify({
+              expression: calcState.expression || '',
+              liveResult: Number(calcState.liveResult) || 0
+            }));
+          }
+        } catch (_ce) {}
         if (appState.currentUser) {
           localStorage.setItem('fairshare_user_' + appState.currentGroupId, appState.currentUser);
         }
@@ -2093,8 +2160,11 @@
     function updateSyncIndicator() {
       const badge = document.getElementById('groupSyncTimestamp');
       if (!badge) return;
-      if (isCloudOnline) {
-        badge.textContent = '🟢 Synced to Firestore live';
+      if (appState.isGuest) {
+        badge.textContent = '💾 Saved locally on this device';
+        badge.className = 'text-xs text-indigo-600 dark:text-indigo-400 font-medium';
+      } else if (isCloudOnline) {
+        badge.textContent = '🟢 Live cloud sync active';
         badge.className = 'text-xs text-emerald-600 dark:text-emerald-400 font-semibold';
       } else {
         badge.textContent = '🟡 Synced locally & cross-tab';
@@ -2146,9 +2216,13 @@
       }
     }
 
-    // --- MANDATORY AUTHENTICATION GATE (GOOGLE & EMAIL/PASSWORD ONLY) ---
-    function isUserAuthenticated() {
+    // --- AUTHENTICATION GATE (GOOGLE, EMAIL/PASSWORD, OR LOCAL GUEST MODE) ---
+    function isCloudAuthenticated() {
       return Boolean(appState.authUser && !appState.authUser.isGuest && appState.authUser.uid);
+    }
+
+    function isUserAuthenticated() {
+      return Boolean(appState.isGuest || isCloudAuthenticated());
     }
 
     function unlockDashboard() {
@@ -2320,6 +2394,10 @@
             uid: user.uid
           };
           appState.isGuest = false;
+          try {
+            localStorage.removeItem(GUEST_FLAG_KEY);
+            sessionStorage.removeItem(GUEST_FLAG_KEY);
+          } catch (_e) {}
           saveLocalStateOnly();
           unlockDashboard();
           renderAuthNav();
@@ -2341,10 +2419,25 @@
             group.memberProfiles[appState.currentUser] = {};
           }
           group.memberProfiles[appState.currentUser].email = appState.authUser.email;
+          if (firebaseDb) {
+            isCloudOnline = true;
+            listenToActiveGroupInCloud();
+          }
           commitStateChanges(`Auth sync: ${appState.currentUser}`);
           renderApp();
         } else {
-          // Keep dashboard strictly locked whenever signed out
+          // Disconnect cloud listener when no cloud user is signed in
+          if (firestoreUnsubscribe) {
+            firestoreUnsubscribe();
+            firestoreUnsubscribe = null;
+          }
+          isCloudOnline = false;
+          // Preserve active Guest session — never kick Guest users back to login modal!
+          if (appState.isGuest) {
+            renderAuthNav();
+            updateSyncIndicator();
+            return;
+          }
           if (!appState.authUser || appState.authUser.authSource !== 'argon2id-server') {
             appState.authUser = null;
             renderAuthNav();
@@ -2625,15 +2718,84 @@
       }
     }
 
-    // Guest & demo bypasses disabled — authentication is strictly mandatory
+    // --- OFFLINE / LOCAL GUEST MODE (Completely isolated from Firestore cloud calls) ---
     function continueAsGuest() {
-      showToast('Please sign in with Google or Email & Password to continue.', 'warning');
-      lockDashboard();
+      hideAuthModalError();
+
+      // Pause/unsubscribe any live Firestore listener so zero permission errors occur
+      if (firestoreUnsubscribe) {
+        try { firestoreUnsubscribe(); } catch (_e) {}
+        firestoreUnsubscribe = null;
+      }
+      isCloudOnline = false;
+
+      // Load saved guest display name if previously renamed
+      let guestName = 'Guest User';
+      try {
+        const rawGuest = localStorage.getItem(GUEST_PROFILE_KEY);
+        if (rawGuest) {
+          const gp = JSON.parse(rawGuest);
+          if (gp && gp.displayName && String(gp.displayName).trim()) {
+            guestName = String(gp.displayName).trim();
+          }
+        }
+      } catch (_e) {}
+
+      appState.isGuest = true;
+      appState.authUser = {
+        displayName: guestName,
+        email: 'Local Guest Mode',
+        photoURL: null,
+        uid: 'guest_local',
+        role: 'user',
+        isGuest: true
+      };
+
+      const group = getCurrentGroup();
+      if (!appState.currentUser || !group.members.includes(appState.currentUser)) {
+        appState.currentUser = group.members[0] || guestName;
+      }
+
+      try {
+        localStorage.setItem(GUEST_FLAG_KEY, 'true');
+        localStorage.setItem(GUEST_PROFILE_KEY, JSON.stringify({ displayName: guestName }));
+      } catch (_e) {}
+
+      saveLocalStateOnly();
+      unlockDashboard();
+      closeAuthModal();
+      renderAuthNav();
+      renderApp();
+      updateSyncIndicator();
+      showToast(`Welcome! Using FairShare as ${guestName} (saved locally).`, 'success');
+    }
+
+    function renameGuestProfile() {
+      if (!appState.isGuest || !appState.authUser) return;
+      const current = appState.authUser.displayName || 'Guest User';
+      const next = prompt('Enter your Guest display name:', current);
+      if (next === null) return;
+      const trimmed = next.trim().substring(0, 40);
+      if (!trimmed) return;
+      const oldName = appState.authUser.displayName;
+      appState.authUser.displayName = trimmed;
+      try {
+        localStorage.setItem(GUEST_PROFILE_KEY, JSON.stringify({ displayName: trimmed }));
+      } catch (_e) {}
+      if (appState.currentUser === oldName) {
+        const group = getCurrentGroup();
+        const idx = group.members.indexOf(oldName);
+        if (idx !== -1) group.members[idx] = trimmed;
+        appState.currentUser = trimmed;
+      }
+      saveLocalStateOnly();
+      renderAuthNav();
+      renderApp();
+      showToast(`Guest name updated to "${trimmed}"`, 'success');
     }
 
     function loginAsDemoUser() {
-      showToast('Please sign in with Google or Email & Password to continue.', 'warning');
-      lockDashboard();
+      continueAsGuest();
     }
 
     function setAuthenticatedUser(userObj) {
@@ -2662,25 +2824,38 @@
     }
 
     function handleLogOut() {
-      if (confirm('Are you sure you want to log out of FairShare?')) {
-        if (serverConfig.backendOnline) {
+      const msg = appState.isGuest
+        ? 'Exit Guest Mode and return to sign-in? (Your local guest data stays saved on this device.)'
+        : 'Are you sure you want to log out of FairShare?';
+      if (confirm(msg)) {
+        if (firestoreUnsubscribe) {
+          try { firestoreUnsubscribe(); } catch (_e) {}
+          firestoreUnsubscribe = null;
+        }
+        isCloudOnline = false;
+        if (serverConfig.backendOnline && !appState.isGuest) {
           fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
         }
-        const auth = getFirebaseAuth();
-        if (auth) {
-          try { auth.signOut(); } catch (e) { console.warn('[Firebase Auth] Sign out error:', e); }
+        if (!appState.isGuest) {
+          const auth = getFirebaseAuth();
+          if (auth) {
+            try { auth.signOut(); } catch (e) { console.warn('[Firebase Auth] Sign out error:', e); }
+          }
         }
         appState.authUser = null;
         appState.isGuest = false;
         appState.currentUser = null;
-        try { sessionStorage.removeItem('fairshare_is_guest'); } catch (e) {}
+        try {
+          localStorage.removeItem(GUEST_FLAG_KEY);
+          sessionStorage.removeItem(GUEST_FLAG_KEY);
+        } catch (e) {}
         localStorage.removeItem(AUTH_USER_KEY);
         localStorage.removeItem('fairshare_user_' + appState.currentGroupId);
         saveLocalStateOnly();
         lockDashboard();
         renderApp();
         renderAuthNav();
-        showToast('Logged out successfully', 'info');
+        showToast('Signed out successfully', 'info');
       }
     }
 
@@ -2739,9 +2914,16 @@
               u.isGuest
                 ? `<button onclick="openAuthModal()" class="w-full text-left px-3.5 py-2 text-xs text-indigo-600 dark:text-indigo-400 font-bold hover:bg-indigo-50 dark:hover:bg-indigo-950/50 flex items-center gap-2">
                     <span>🔐</span>
-                    <span>Sign In</span>
+                    <span>Sign In / Switch Account</span>
+                  </button>
+                  <button onclick="renameGuestProfile()" class="w-full text-left px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2">
+                    <span>✏️</span>
+                    <span>Rename Guest Profile</span>
                   </button>`
-                : ''
+                : `<button onclick="openAuthModal()" class="w-full text-left px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2">
+                    <span>🔀</span>
+                    <span>Switch Account</span>
+                  </button>`
             }
             <button onclick="openSetUpiModal('${escapeJsArg(appState.currentUser || '')}')" class="w-full text-left px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2">
               <span>💳</span>
@@ -4192,6 +4374,10 @@
       }
 
       if (appState.currentUser === oldName) appState.currentUser = newName;
+      if (appState.isGuest && appState.authUser && appState.authUser.displayName === oldName) {
+        appState.authUser.displayName = newName;
+        try { localStorage.setItem(GUEST_PROFILE_KEY, JSON.stringify({ displayName: newName })); } catch (_e) {}
+      }
 
       group.expenses.forEach(exp => {
         if (exp.paidBy === oldName) exp.paidBy = newName;
@@ -4443,6 +4629,12 @@
     }
 
     function updateCalculatorDisplay() {
+      try {
+        localStorage.setItem(CALC_STORAGE_KEY, JSON.stringify({
+          expression: calcState.expression || '',
+          liveResult: Number(calcState.liveResult) || 0
+        }));
+      } catch (_ce) {}
       const exprEl = document.getElementById('calcExpressionDisplay');
       const resEl = document.getElementById('calcResultDisplay');
       const pillPreview = document.getElementById('calcPillPreview');
@@ -4845,9 +5037,15 @@
           // Initialize Firebase Auth with LOCAL persistence and persistent observer
           getFirebaseAuth();
 
-          isCloudOnline = true;
-          setCloudStatusUI(true, 'Firestore Connected');
-          listenToActiveGroupInCloud();
+          // Only connect live Firestore snapshot when a real cloud account is signed in
+          if (!appState.isGuest && isCloudAuthenticated()) {
+            isCloudOnline = true;
+            setCloudStatusUI(true, 'Live Sync');
+            listenToActiveGroupInCloud();
+          } else {
+            isCloudOnline = false;
+            setCloudStatusUI(false, 'Local Sync');
+          }
         }
       } catch (err) {
         console.warn('Firebase init offline fallback:', err);
@@ -4871,7 +5069,8 @@
     }
 
     function listenToActiveGroupInCloud() {
-      if (!firebaseDb || !isCloudOnline) return;
+      // Strictly skip Firestore reads/listeners in Guest mode to prevent permission errors
+      if (appState.isGuest || !isCloudAuthenticated() || !firebaseDb || !isCloudOnline) return;
       if (firestoreUnsubscribe) firestoreUnsubscribe();
 
       const groupId = appState.currentGroupId;
@@ -4898,7 +5097,8 @@
     }
 
     function syncGroupToFirebase(group) {
-      if (!firebaseDb || !isCloudOnline) return;
+      // Strictly skip Firestore writes in Guest mode to keep guest & cloud sessions completely separate
+      if (appState.isGuest || !isCloudAuthenticated() || !firebaseDb || !isCloudOnline) return;
       try {
         firebaseDb.collection('fairshare_groups').doc(group.id).set({
           id: group.id,
@@ -5187,10 +5387,20 @@
       }
     });
 
-    // App Startup (initialize Firebase immediately when firebase-config.js is present; keep dashboard locked until signed in)
+    // App Startup (restore Guest mode immediately offline; otherwise keep locked until signed in)
     window.addEventListener('DOMContentLoaded', async () => {
       loadLocalState();
       applyDarkMode();
+
+      if (appState.isGuest) {
+        // Guest session stays completely local — unlock instantly with zero Firestore calls or auth errors
+        unlockDashboard();
+        closeAuthModal();
+        renderApp();
+        updateSyncIndicator();
+        return;
+      }
+
       lockDashboard();
 
       // Initialize Firebase immediately if external firebase-config.js loaded cleanly

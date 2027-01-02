@@ -85,8 +85,20 @@ MODALS_HTML = r"""
         </button>
       </form>
 
-      <p class="mt-5 pt-3 border-t border-slate-200/70 dark:border-slate-800 text-center text-[11px] text-slate-400 dark:text-slate-500">
-        Protected workspace &bull; Sign in required to continue
+      <!-- OR Divider + 3D Guest Mode Option -->
+      <div class="relative my-4 flex items-center">
+        <div class="flex-grow border-t border-slate-200/80 dark:border-slate-700/70"></div>
+        <span class="mx-3 shrink-0 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">OR</span>
+        <div class="flex-grow border-t border-slate-200/80 dark:border-slate-700/70"></div>
+      </div>
+
+      <button type="button" id="continueAsGuestBtn" onclick="continueAsGuest()" class="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-gradient-to-b from-slate-50 to-slate-100/90 dark:from-slate-800/90 dark:to-slate-900/90 hover:from-white hover:to-indigo-50/70 dark:hover:from-slate-700/80 dark:hover:to-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm btn-3d">
+        <span class="text-base leading-none">👤</span>
+        <span>Continue as Guest</span>
+      </button>
+
+      <p class="mt-4 pt-3 border-t border-slate-200/70 dark:border-slate-800 text-center text-[11px] text-slate-400 dark:text-slate-500">
+        Guest data saves locally on your device &bull; Sign in anytime to sync
       </p>
 
     </div>
